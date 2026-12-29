@@ -116,10 +116,10 @@
             <!-- Navigasi Tab & Indikator Cloud -->
             <div class="flex flex-wrap items-center gap-2">
                 <!-- Status Sinkronisasi Cloud -->
-                <div id="cloud-status-badge" class="flex items-center gap-1.5 bg-emerald-950/80 border border-emerald-700/60 px-3 py-1.5 rounded-xl text-xs">
+                <button type="button" onclick="switchTab('pengaturan')" id="cloud-status-badge" class="flex items-center gap-1.5 bg-emerald-950/80 hover:bg-emerald-950 border border-emerald-700/60 px-3 py-1.5 rounded-xl text-xs transition cursor-pointer" title="Klik untuk mengatur koneksi server online">
                     <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                    <span id="cloud-status-text" class="text-emerald-100 font-medium">Menghubungkan Cloud...</span>
-                </div>
+                    <span id="cloud-status-text" class="text-emerald-100 font-medium">Menghubungkan Server...</span>
+                </button>
 
                 <nav class="flex bg-emerald-950/70 p-1 rounded-xl border border-emerald-700/50">
                     <button type="button" onclick="switchTab('buat-surat')" id="tab-btn-buat-surat" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-emerald-900 shadow-sm transition cursor-pointer">
@@ -497,7 +497,7 @@
                 <div class="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <button type="button" onclick="simpanDanSinkronSurat(false)" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 px-4 rounded-xl text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
                         <i class="fa-solid fa-floppy-disk"></i>
-                        <span>Simpan ke Agenda</span>
+                        <span>Simpan ke Server</span>
                     </button>
                     <button type="button" onclick="simpanDanSinkronSurat(true)" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
                         <i class="fa-solid fa-print"></i>
@@ -670,7 +670,7 @@
                         <!-- BLOK TANDA TANGAN (CAMAT/PEMOHON DI KIRI OPSIONAL, PEJABAT DESA TETAP DI KANAN) -->
                         <div style="margin-top: 44px; display: flex; justify-content: space-between; align-items: flex-start; font-size: 11.5pt;">
                             <!-- Kolom Kiri: Mengetahui Camat atau Pemohon (Khusus Surat Pindah) -->
-                            <div id="prev-ttd-camat-col" style="width: 44%; text-align: center; padding-top: 18px;">
+                            <div id="prev-ttd-camat-col" style="width: 46%; text-align: center; padding-top: 0px;">
                                 <div id="prev-ttd-kiri-atas">Mengetahui,</div>
                                 <div id="prev-ttd-kiri-jabatan" style="font-weight: bold;">CAMAT BUNYU</div>
                                 <div style="height: 82px;"></div>
@@ -678,7 +678,7 @@
                             </div>
 
                             <!-- Kolom Kanan: Pejabat Penandatangan Desa (Selalu Rata Kanan) -->
-                            <div style="width: 50%; margin-left: auto; text-align: center;">
+                            <div style="width: 48%; margin-left: auto; text-align: center;">
                                 <div id="prev-tempat-tanggal">Bunyu, 29 Desember 2026</div>
                                 <div id="prev-ttd-jabatan-block" style="font-weight: bold;">KEPALA DESA,</div>
                                 <div style="height: 82px;"></div>
@@ -701,7 +701,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-4">
                     <div>
                         <h2 class="text-lg font-bold text-slate-800">Buku Pencatatan Surat Pelayanan Desa</h2>
-                        <p class="text-xs text-slate-500">Nomor urut dibedakan otomatis per jenis surat dan tersinkron ke Cloud &amp; penyimpanan lokal.</p>
+                        <p class="text-xs text-slate-500">Nomor urut dibedakan otomatis per jenis surat dan tersinkron ke Server Cloud &amp; penyimpanan lokal.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <button type="button" onclick="unduhBackupJSON()" class="bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer">
@@ -796,7 +796,7 @@
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
                 <div class="border-b border-slate-100 pb-3">
                     <h2 class="text-lg font-bold text-slate-800">Pengaturan Kop Surat &amp; Pejabat Penandatangan</h2>
-                    <p class="text-xs text-slate-500">Perubahan akan otomatis diterapkan pada seluruh pratinjau dan cetakan surat.</p>
+                    <p class="text-xs text-slate-500">Perubahan akan otomatis diterapkan pada seluruh pratinjau, cetakan surat, serta tersimpan ke server online.</p>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -878,15 +878,19 @@
                 </div>
             </div>
 
-            <!-- Sinkronisasi Online & Backup Antar Komputer -->
+            <!-- Koneksi Server Database Cloud (Agar Tersimpan di Server Saat Hosting di GitHub) -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
-                <div class="border-b border-slate-100 pb-3">
-                    <h2 class="text-lg font-bold text-slate-800">Sinkronisasi Online &amp; Transfer Data Antar-Komputer</h2>
-                    <p class="text-xs text-slate-500">Gunakan Kode Sinkronisasi yang sama di semua perangkat kantor desa agar nomor surat tidak bertabrakan.</p>
+                <div class="border-b border-slate-100 pb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800">Koneksi Server Database Online (Cloud Firestore)</h2>
+                        <p class="text-xs text-slate-500">Hubungkan ke server Firebase gratis agar seluruh surat &amp; nomor urut tersimpan permanen di server meskipun dibuka dari GitHub Pages.</p>
+                    </div>
+                    <span id="server-panel-status" class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-800">Menunggu Koneksi</span>
                 </div>
 
+                <!-- Kode Sinkronisasi Desa -->
                 <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 space-y-2.5">
-                    <label class="block text-xs font-bold text-emerald-950">Kode Sinkronisasi Bersama Perangkat Desa</label>
+                    <label class="block text-xs font-bold text-emerald-950">1. Kode Ruang Server Desa (Gunakan kode sama di semua komputer/HP staf)</label>
                     <div class="flex flex-wrap gap-2">
                         <input type="text" id="input-cloud-sync-code" class="flex-1 min-w-[200px] rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-sm font-mono font-semibold text-slate-800">
                         <button type="button" onclick="terapkanKodeSyncCloud()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-4 py-2 rounded-xl transition cursor-pointer">
@@ -898,9 +902,34 @@
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <!-- Konfigurasi Server Firebase Kustom untuk GitHub Pages -->
+                <div class="bg-sky-50/70 border border-sky-200 rounded-xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div class="text-xs font-bold text-sky-950">2. Konfigurasi Server Firebase (Untuk Hosting di GitHub Pages)</div>
+                            <div class="text-[11px] text-sky-800">Tempelkan kode <code class="bg-white px-1 py-0.5 rounded border border-sky-200">firebaseConfig</code> dari <a href="https://console.firebase.google.com/" target="_blank" class="underline font-semibold">console.firebase.google.com</a> agar data langsung tersimpan ke server Anda.</div>
+                        </div>
+                    </div>
+                    <textarea id="input-custom-firebase-config" rows="4" placeholder='{"apiKey": "AIzaSy...", "authDomain": "desa-bunyu.firebaseapp.com", "projectId": "desa-bunyu", "storageBucket": "desa-bunyu.appspot.com", "messagingSenderId": "123456", "appId": "1:123456:web:abcdef"}' class="w-full rounded-xl border border-sky-300 bg-white px-3.5 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="simpanKonfigurasiServerFirebase()" class="bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold px-4 py-2 rounded-xl transition cursor-pointer">
+                                <i class="fa-solid fa-server mr-1.5"></i>Simpan &amp; Hubungkan ke Server
+                            </button>
+                            <button type="button" onclick="hapusKonfigurasiServerFirebase()" class="bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer">
+                                Reset Konfigurasi
+                            </button>
+                        </div>
+                        <button type="button" onclick="sinkronkanSemuaKeServer()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer">
+                            <i class="fa-solid fa-cloud-arrow-up mr-1.5"></i>Unggah Semua Data Lokal ke Server
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Backup / Restore File Manual -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-100">
                     <div class="text-xs text-slate-600">
-                        Cadangkan atau pindahkan seluruh database buku agenda secara manual lewat file JSON:
+                        Cadangan file offline (.JSON) untuk arsip komputer kantor desa:
                     </div>
                     <div class="flex gap-2">
                         <button type="button" onclick="unduhBackupJSON()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-xl transition cursor-pointer">
@@ -932,16 +961,16 @@
                 </div>
             </div>
             <p class="text-xs text-slate-600 leading-relaxed">
-                Pilih metode pemulihan data ke komputer ini:
+                Pilih metode pemulihan data ke komputer &amp; server ini:
             </p>
             <div class="space-y-2">
                 <button type="button" onclick="eksekusiRestoreJSON('merge')" class="w-full text-left p-3 rounded-xl border border-emerald-300 bg-emerald-50/70 hover:bg-emerald-100 transition cursor-pointer">
                     <div class="text-xs font-bold text-emerald-950"><i class="fa-solid fa-code-merge mr-1.5"></i>1. Gabungkan Data (Merge) — Direkomendasikan</div>
-                    <div class="text-[11px] text-emerald-800 mt-0.5">Menambahkan surat baru dari file backup tanpa menghapus arsip yang sudah ada di komputer ini.</div>
+                    <div class="text-[11px] text-emerald-800 mt-0.5">Menambahkan surat baru dari file backup tanpa menghapus arsip yang sudah ada.</div>
                 </button>
                 <button type="button" onclick="eksekusiRestoreJSON('replace')" class="w-full text-left p-3 rounded-xl border border-amber-300 bg-amber-50/70 hover:bg-amber-100 transition cursor-pointer">
                     <div class="text-xs font-bold text-amber-950"><i class="fa-solid fa-rotate mr-1.5"></i>2. Timpa Semua Data (Replace)</div>
-                    <div class="text-[11px] text-amber-800 mt-0.5">Mengganti seluruh isi Buku Pencatatan di komputer ini agar sama persis dengan file backup.</div>
+                    <div class="text-[11px] text-amber-800 mt-0.5">Mengganti seluruh isi Buku Pencatatan agar sama persis dengan file backup.</div>
                 </button>
             </div>
             <div class="flex justify-end pt-2">
@@ -966,10 +995,10 @@
     <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
     <!-- =================================================================== -->
-    <!-- SCRIPT UTAMA APLIKASI (LOKAL + SINKRONISASI CLOUD FIREBASE)          -->
+    <!-- SCRIPT UTAMA APLIKASI (LOKAL + SINKRONISASI SERVER CLOUD FIREBASE)   -->
     <!-- =================================================================== -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
@@ -979,6 +1008,7 @@
         const STORAGE_KEY_SETTINGS = 'sipadesa_bunyu_timur_settings_v2';
         const STORAGE_KEY_AGENDA = 'sipadesa_bunyu_timur_agenda_v2';
         const STORAGE_KEY_SYNC_CODE = 'sipadesa_bunyu_timur_sync_code_v1';
+        const STORAGE_KEY_CUSTOM_FIREBASE = 'sipadesa_bunyu_timur_firebase_cfg_v1';
 
         const DEFAULT_SETTINGS = {
             kodeDesa: '65.01.10.2003',
@@ -1057,7 +1087,11 @@
         let auth = null;
         let currentUser = null;
         let unsubscribeAgendaSnapshot = null;
-        let cloudSyncCode = localStorage.getItem(STORAGE_KEY_SYNC_CODE) || 'bunyu-timur-6501102003';
+        let unsubscribeSettingsSnapshot = null;
+        let cloudSyncCode = new URLSearchParams(window.location.search).get('kode') || localStorage.getItem(STORAGE_KEY_SYNC_CODE) || 'bunyu-timur-6501102003';
+        if (new URLSearchParams(window.location.search).get('kode')) {
+            localStorage.setItem(STORAGE_KEY_SYNC_CODE, cloudSyncCode);
+        }
 
         // =========================================================================
         // 2. UTILITAS FORMAT TANGGAL, ROMAWI & PENOMORAN PER JENIS SURAT
@@ -1108,7 +1142,6 @@
                 .replace(/'/g, '&#39;');
         }
 
-        // Hitung nomor urut berikutnya khusus berdasarkan jenis surat
         function getNextNoUrutByJenis(jenisSurat) {
             const targetJenis = jenisSurat || 'SKTM';
             const sameTypeRecords = agendaList.filter(item => (item.jenisSurat || 'SKTM') === targetJenis);
@@ -1125,7 +1158,6 @@
         }
 
         function getSignatoryDetails(role) {
-            const desaUpper = (settings.desa || 'DESA BUNYU TIMUR').toUpperCase();
             if (role === 'sekdes') {
                 const nama = settings.sekdesNama || 'Ade Permana';
                 return {
@@ -1175,7 +1207,7 @@
         }
 
         // =========================================================================
-        // 3. PENYIMPANAN LOKAL & SINKRONISASI CLOUD FIREBASE
+        // 3. PENYIMPANAN LOKAL & SINKRONISASI SERVER CLOUD FIREBASE
         // =========================================================================
         function loadLocalData() {
             try {
@@ -1211,34 +1243,78 @@
         function updateCloudStatusUI(state, text) {
             const dot = document.getElementById('cloud-status-dot');
             const label = document.getElementById('cloud-status-text');
-            if (!dot || !label) return;
-
-            label.textContent = text;
-            dot.className = 'w-2 h-2 rounded-full';
-            if (state === 'online') {
-                dot.classList.add('bg-emerald-400');
-            } else if (state === 'connecting') {
-                dot.classList.add('bg-amber-400', 'animate-pulse');
-            } else {
-                dot.classList.add('bg-slate-400');
+            const panelBadge = document.getElementById('server-panel-status');
+            if (label) label.textContent = text;
+            if (dot) {
+                dot.className = 'w-2 h-2 rounded-full';
+                if (state === 'online') {
+                    dot.classList.add('bg-emerald-400');
+                } else if (state === 'connecting') {
+                    dot.classList.add('bg-amber-400', 'animate-pulse');
+                } else {
+                    dot.classList.add('bg-rose-400');
+                }
             }
+            if (panelBadge) {
+                panelBadge.textContent = text;
+                if (state === 'online') {
+                    panelBadge.className = 'text-xs font-semibold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800';
+                } else if (state === 'connecting') {
+                    panelBadge.className = 'text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-800';
+                } else {
+                    panelBadge.className = 'text-xs font-semibold px-3 py-1 rounded-full bg-rose-100 text-rose-800';
+                }
+            }
+        }
+
+        function getActiveFirebaseConfig() {
+            // 1. Cek konfigurasi kustom yang disimpan user di Pengaturan (untuk GitHub Pages)
+            try {
+                const customRaw = localStorage.getItem(STORAGE_KEY_CUSTOM_FIREBASE);
+                if (customRaw) {
+                    const parsed = JSON.parse(customRaw);
+                    if (parsed && parsed.apiKey && parsed.projectId) {
+                        return { config: parsed, isCustom: true };
+                    }
+                }
+            } catch (e) {
+                console.warn('Konfigurasi kustom tidak valid:', e);
+            }
+
+            // 2. Cek konfigurasi bawaan lingkungan canvas jika tersedia
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                try {
+                    const parsed = JSON.parse(__firebase_config);
+                    if (parsed && parsed.apiKey) {
+                        return { config: parsed, isCustom: false };
+                    }
+                } catch (e) {}
+            }
+
+            return null;
         }
 
         async function initCloudSync() {
             try {
-                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-                    updateCloudStatusUI('offline', 'Mode Lokal (Offline)');
+                const activeCfg = getActiveFirebaseConfig();
+                if (!activeCfg) {
+                    updateCloudStatusUI('offline', 'Server Belum Terhubung (Klik Atur)');
                     return;
                 }
 
-                const firebaseConfig = JSON.parse(__firebase_config);
-                const app = initializeApp(firebaseConfig);
+                updateCloudStatusUI('connecting', 'Menghubungkan Server...');
+
+                // Hapus instance app lama jika user mengganti konfigurasi
+                const existingApps = getApps();
+                for (const oldApp of existingApps) {
+                    await deleteApp(oldApp);
+                }
+
+                const app = initializeApp(activeCfg.config);
                 auth = getAuth(app);
                 db = getFirestore(app);
 
-                updateCloudStatusUI('connecting', 'Menghubungkan Cloud...');
-
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                if (!activeCfg.isCustom && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                     await signInWithCustomToken(auth, __initial_auth_token);
                 } else {
                     await signInAnonymously(auth);
@@ -1247,13 +1323,20 @@
 
                 if (currentUser) {
                     subscribeCloudAgenda();
+                    subscribeCloudSettings();
                 } else {
-                    updateCloudStatusUI('offline', 'Mode Lokal');
+                    updateCloudStatusUI('offline', 'Gagal Autentikasi Server');
                 }
             } catch (err) {
-                console.warn('Sinkronisasi Cloud tidak aktif:', err);
-                updateCloudStatusUI('offline', 'Mode Lokal');
+                console.warn('Sinkronisasi Server gagal:', err);
+                updateCloudStatusUI('offline', 'Server Offline (Cek Pengaturan)');
             }
+        }
+
+        function getCloudCollectionPath() {
+            const appId = typeof __app_id !== 'undefined' ? __app_id : 'sipadesa-bunyu-timur';
+            const cleanCode = (cloudSyncCode || 'bunyu-timur-6501102003').replace(/[^a-zA-Z0-9_-]/g, '_');
+            return { appId, cleanCode };
         }
 
         function subscribeCloudAgenda() {
@@ -1262,8 +1345,7 @@
                 unsubscribeAgendaSnapshot();
             }
 
-            const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-            const cleanCode = (cloudSyncCode || 'bunyu-timur-6501102003').replace(/[^a-zA-Z0-9_-]/g, '_');
+            const { appId, cleanCode } = getCloudCollectionPath();
             const colRef = collection(db, 'artifacts', appId, 'public', 'data', `agenda_${cleanCode}`);
 
             unsubscribeAgendaSnapshot = onSnapshot(colRef, (snapshot) => {
@@ -1290,54 +1372,154 @@
                     updatePreview();
                 }
 
-                updateCloudStatusUI('online', 'Tersinkron Online');
+                updateCloudStatusUI('online', 'Tersimpan di Server');
             }, (error) => {
-                console.warn('Gagal mendengarkan snapshot Cloud:', error);
-                updateCloudStatusUI('offline', 'Mode Lokal');
+                console.warn('Gagal sinkron data server:', error);
+                updateCloudStatusUI('offline', 'Server Terputus');
+            });
+        }
+
+        function subscribeCloudSettings() {
+            if (!db || !currentUser) return;
+            if (unsubscribeSettingsSnapshot) {
+                unsubscribeSettingsSnapshot();
+            }
+
+            const { appId, cleanCode } = getCloudCollectionPath();
+            const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', `settings_${cleanCode}`, 'profil_desa');
+
+            unsubscribeSettingsSnapshot = onSnapshot(settingsDocRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const remoteSettings = docSnap.data();
+                    if (remoteSettings) {
+                        settings = { ...DEFAULT_SETTINGS, ...remoteSettings };
+                        localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+                        applySettingsToUI();
+                        updatePreview();
+                    }
+                }
+            }, (err) => {
+                console.warn('Gagal sinkron pengaturan server:', err);
             });
         }
 
         async function pushRecordToCloud(record) {
-            if (!db || !currentUser) return;
+            if (!db || !currentUser) return false;
             try {
-                const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-                const cleanCode = (cloudSyncCode || 'bunyu-timur-6501102003').replace(/[^a-zA-Z0-9_-]/g, '_');
+                const { appId, cleanCode } = getCloudCollectionPath();
                 const docRef = doc(db, 'artifacts', appId, 'public', 'data', `agenda_${cleanCode}`, record.id);
                 await setDoc(docRef, record);
+                return true;
             } catch (err) {
-                console.warn('Gagal unggah ke Cloud:', err);
+                console.warn('Gagal unggah surat ke server:', err);
+                return false;
+            }
+        }
+
+        async function pushSettingsToCloud() {
+            if (!db || !currentUser) return false;
+            try {
+                const { appId, cleanCode } = getCloudCollectionPath();
+                const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', `settings_${cleanCode}`, 'profil_desa');
+                // Hindari melebihi batas dokumen 1MB jika logo sangat besar
+                const payload = { ...settings };
+                if (payload.customLogoDataUrl && payload.customLogoDataUrl.length > 700000) {
+                    payload.customLogoDataUrl = '';
+                }
+                await setDoc(settingsDocRef, payload);
+                return true;
+            } catch (err) {
+                console.warn('Gagal simpan pengaturan ke server:', err);
+                return false;
             }
         }
 
         async function deleteRecordFromCloud(recordId) {
             if (!db || !currentUser) return;
             try {
-                const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-                const cleanCode = (cloudSyncCode || 'bunyu-timur-6501102003').replace(/[^a-zA-Z0-9_-]/g, '_');
+                const { appId, cleanCode } = getCloudCollectionPath();
                 const docRef = doc(db, 'artifacts', appId, 'public', 'data', `agenda_${cleanCode}`, recordId);
                 await deleteDoc(docRef);
             } catch (err) {
-                console.warn('Gagal hapus dari Cloud:', err);
+                console.warn('Gagal hapus dari server:', err);
             }
+        }
+
+        function parseFirebaseConfigInput(rawInput) {
+            let text = rawInput.trim();
+            // Izinkan user menempelkan blok "const firebaseConfig = { ... };" langsung dari Firebase Console
+            const firstBrace = text.indexOf('{');
+            const lastBrace = text.lastIndexOf('}');
+            if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+                text = text.slice(firstBrace, lastBrace + 1);
+            }
+            // Ubah key JS tanpa tanda kutip menjadi JSON valid (misal apiKey: -> "apiKey":)
+            const normalizedJson = text
+                .replace(/(['"])?([a-zA-Z0-9_]+)(['"])?\s*:/g, '"$2":')
+                .replace(/'/g, '"')
+                .replace(/,\s*}/g, '}');
+            return JSON.parse(normalizedJson);
+        }
+
+        async function simpanKonfigurasiServerFirebase() {
+            const raw = document.getElementById('input-custom-firebase-config').value;
+            if (!raw.trim()) {
+                showToast('Tempelkan kode firebaseConfig terlebih dahulu.', 'error');
+                return;
+            }
+            try {
+                const parsed = parseFirebaseConfigInput(raw);
+                if (!parsed.apiKey || !parsed.projectId) {
+                    showToast('Konfigurasi harus memuat apiKey dan projectId.', 'error');
+                    return;
+                }
+                localStorage.setItem(STORAGE_KEY_CUSTOM_FIREBASE, JSON.stringify(parsed));
+                document.getElementById('input-custom-firebase-config').value = JSON.stringify(parsed, null, 2);
+                await initCloudSync();
+                await sinkronkanSemuaKeServer();
+                showToast('Berhasil terhubung ke Server Firebase!', 'success');
+            } catch (err) {
+                showToast('Format kode firebaseConfig tidak valid. Pastikan menyalin objek { ... } dengan benar.', 'error');
+            }
+        }
+
+        async function hapusKonfigurasiServerFirebase() {
+            localStorage.removeItem(STORAGE_KEY_CUSTOM_FIREBASE);
+            document.getElementById('input-custom-firebase-config').value = '';
+            await initCloudSync();
+            showToast('Konfigurasi server kustom dihapus.', 'info');
+        }
+
+        async function sinkronkanSemuaKeServer() {
+            if (!db || !currentUser) {
+                showToast('Server belum terhubung. Masukkan konfigurasi Firebase terlebih dahulu.', 'error');
+                return;
+            }
+            await pushSettingsToCloud();
+            for (const item of agendaList) {
+                await pushRecordToCloud(item);
+            }
+            showToast(`Seluruh data (${agendaList.length} surat & pengaturan) tersimpan ke server!`, 'success');
         }
 
         function terapkanKodeSyncCloud() {
             const val = document.getElementById('input-cloud-sync-code').value.trim();
             if (!val) {
-                showToast('Masukkan kode sinkronisasi terlebih dahulu.', 'error');
+                showToast('Masukkan kode ruang server terlebih dahulu.', 'error');
                 return;
             }
             cloudSyncCode = val;
             localStorage.setItem(STORAGE_KEY_SYNC_CODE, cloudSyncCode);
             subscribeCloudAgenda();
-            showToast(`Kode sinkronisasi "${cloudSyncCode}" diterapkan.`, 'success');
+            subscribeCloudSettings();
+            showToast(`Terhubung ke ruang server "${cloudSyncCode}".`, 'success');
         }
 
         function salinKodeSyncCloud() {
             const input = document.getElementById('input-cloud-sync-code');
             input.select();
             document.execCommand('copy');
-            showToast('Kode sinkronisasi disalin ke clipboard.', 'success');
+            showToast('Kode ruang server disalin.', 'success');
         }
 
         // =========================================================================
@@ -1507,7 +1689,6 @@
             const rolePenandatangan = document.getElementById('input-penandatangan').value;
             const signatory = getSignatoryDetails(rolePenandatangan);
 
-            // Kop Surat Standar vs Model N1 (SKN)
             const kopStandar = document.getElementById('kop-surat-standar');
             const kopSkn = document.getElementById('kop-surat-skn');
             if (jenis === 'SKN') {
@@ -1518,12 +1699,10 @@
                 kopSkn.style.display = 'none';
             }
 
-            // Judul & Nomor Surat
             document.getElementById('prev-judul-surat').textContent = meta.judul;
             const displayNoUrut = noUrutRaw ? escapeHtml(noUrutRaw) : '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;';
             document.getElementById('prev-nomor-surat').innerHTML = `Nomor : ${displayNoUrut}/${escapeHtml(settings.kodeDesa)}/${meta.kode}/${dateParts.romanMonth}/${dateParts.year}`;
 
-            // Data Utama
             const nama = document.getElementById('input-nama').value || '........................................';
             const ttl = document.getElementById('input-ttl').value || '........................................';
             const jk = document.getElementById('input-jk').value || 'Laki-laki';
@@ -1886,7 +2065,6 @@
                     </table>
                 `;
             } else {
-                // Default SKTM dan SKU
                 const namaUsaha = document.getElementById('input-nama-usaha').value.trim();
                 const pernyataanKondisi = jenis === 'SKU'
                     ? `Bahwa nama tersebut benar penduduk Desa Bunyu Timur, Kecamatan Bunyu, Kabupaten Bulungan dan benar memiliki usaha <strong>${escapeHtml(namaUsaha || '........................................')}</strong>.`
@@ -1930,6 +2108,8 @@
             const kiriNama = document.getElementById('prev-ttd-kiri-nama');
             const showCamat = document.getElementById('toggle-camat').checked;
 
+            camatCol.style.paddingTop = '0px';
+
             if (jenis === 'SKPK') {
                 kiriAtas.innerHTML = '&nbsp;';
                 kiriJabatan.textContent = 'PEMOHON,';
@@ -1952,6 +2132,11 @@
 
             const jabatanBlock = document.getElementById('prev-ttd-jabatan-block');
             if (signatory.isAtasNama) {
+                if (jenis === 'SKPK') {
+                    kiriJabatan.innerHTML = `<div>PEMOHON,</div><div>&nbsp;</div>`;
+                } else {
+                    kiriJabatan.innerHTML = `<div>CAMAT BUNYU</div><div>&nbsp;</div>`;
+                }
                 jabatanBlock.innerHTML = `
                     <div style="display: inline-block; position: relative; text-align: center;">
                         <span style="position: absolute; right: 100%; margin-right: 6px; font-weight: normal;">a.n.</span>
@@ -2136,9 +2321,9 @@
         }
 
         // =========================================================================
-        // 5. SIMPAN KE BUKU AGENDA & CLOUD + NAVIGASI TAB
+        // 5. SIMPAN KE BUKU AGENDA & SERVER CLOUD + NAVIGASI TAB
         // =========================================================================
-        function simpanDanSinkronSurat(cetakSetelahSimpan = false) {
+        async function simpanDanSinkronSurat(cetakSetelahSimpan = false) {
             const jenisSurat = document.getElementById('input-jenis-surat').value;
             const meta = JENIS_SURAT_META[jenisSurat] || JENIS_SURAT_META.SKTM;
             const kepalaKkRaw = document.getElementById('input-skpk-kepala-kk')?.value.trim() || '';
@@ -2161,7 +2346,6 @@
             const tanggalSurat = document.getElementById('input-tanggal-surat').value || getTodayISODate();
             const dateParts = parseDateParts(tanggalSurat);
 
-            // Cegah bentrok nomor urut pada jenis surat yang sama
             if (!editingRecordId) {
                 const isConflict = agendaList.some(item =>
                     (item.jenisSurat || 'SKTM') === jenisSurat &&
@@ -2272,11 +2456,15 @@
             }
 
             saveLocalAgenda();
-            pushRecordToCloud(payload);
+            const synced = await pushRecordToCloud(payload);
             renderTabelAgenda();
             updatePreview();
 
-            showToast(`Surat ${nomorLengkap} tersimpan ke Buku Pencatatan!`, 'success');
+            if (synced) {
+                showToast(`Surat ${nomorLengkap} tersimpan ke Server & Buku Pencatatan!`, 'success');
+            } else {
+                showToast(`Surat ${nomorLengkap} tersimpan di perangkat lokal (Hubungkan server di tab Pengaturan).`, 'info');
+            }
 
             if (cetakSetelahSimpan) {
                 setTimeout(() => {
@@ -2482,7 +2670,7 @@
                     if (editingRecordId === recordId) {
                         resetFormToNew();
                     }
-                    showToast('Arsip surat berhasil dihapus.', 'success');
+                    showToast('Arsip surat berhasil dihapus dari perangkat & server.', 'success');
                 }
             );
         }
@@ -2525,7 +2713,13 @@
             document.getElementById('set-kasipem-nama').value = settings.kasipemNama;
             document.getElementById('input-cloud-sync-code').value = cloudSyncCode;
 
-            // Terapkan logo kop surat (kustom atau bawaan SVG Bulungan)
+            const savedCustomFirebase = localStorage.getItem(STORAGE_KEY_CUSTOM_FIREBASE);
+            if (savedCustomFirebase) {
+                try {
+                    document.getElementById('input-custom-firebase-config').value = JSON.stringify(JSON.parse(savedCustomFirebase), null, 2);
+                } catch (e) {}
+            }
+
             const prevLogoImg = document.getElementById('prev-kop-logo-img');
             const prevLogoSvg = document.getElementById('prev-kop-logo-svg');
             const setLogoPreviewImg = document.getElementById('set-logo-preview-img');
@@ -2564,7 +2758,6 @@
                 }
             }
 
-            // Perbarui label dropdown pejabat
             const selectTtd = document.getElementById('input-penandatangan');
             if (selectTtd && selectTtd.options.length >= 4) {
                 selectTtd.options[0].textContent = `Kepala Desa — ${settings.kadesNama}`;
@@ -2574,7 +2767,7 @@
             }
         }
 
-        function simpanPengaturan() {
+        async function simpanPengaturan() {
             settings.kodeDesa = document.getElementById('set-kode-desa').value.trim() || DEFAULT_SETTINGS.kodeDesa;
             settings.kabupaten = document.getElementById('set-kabupaten').value.trim() || DEFAULT_SETTINGS.kabupaten;
             settings.kecamatan = document.getElementById('set-kecamatan').value.trim() || DEFAULT_SETTINGS.kecamatan;
@@ -2589,7 +2782,8 @@
             localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
             applySettingsToUI();
             updatePreview();
-            showToast('Pengaturan desa berhasil disimpan.', 'success');
+            const synced = await pushSettingsToCloud();
+            showToast(synced ? 'Pengaturan desa disimpan ke perangkat & server!' : 'Pengaturan desa berhasil disimpan secara lokal.', 'success');
         }
 
         function triggerLogoUpload() {
@@ -2610,21 +2804,23 @@
             }
 
             const reader = new FileReader();
-            reader.onload = (e) => {
+            reader.onload = async (e) => {
                 settings.customLogoDataUrl = e.target.result || '';
                 localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
                 applySettingsToUI();
                 updatePreview();
+                await pushSettingsToCloud();
                 showToast('Logo kop surat kustom berhasil dipasang.', 'success');
             };
             reader.readAsDataURL(file);
         }
 
-        function resetLogoDefault() {
+        async function resetLogoDefault() {
             settings.customLogoDataUrl = '';
             localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
             applySettingsToUI();
             updatePreview();
+            await pushSettingsToCloud();
             showToast('Logo kop surat dikembalikan ke lambang Kabupaten Bulungan.', 'info');
         }
 
@@ -2677,7 +2873,7 @@
             reader.readAsText(file);
         }
 
-        function eksekusiRestoreJSON(mode) {
+        async function eksekusiRestoreJSON(mode) {
             if (!pendingRestorePayload) return;
 
             if (mode === 'replace') {
@@ -2695,10 +2891,13 @@
                 settings = { ...DEFAULT_SETTINGS, ...pendingRestorePayload.settings };
                 localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
                 applySettingsToUI();
+                await pushSettingsToCloud();
             }
 
             saveLocalAgenda();
-            agendaList.forEach(item => pushRecordToCloud(item));
+            for (const item of agendaList) {
+                await pushRecordToCloud(item);
+            }
             renderTabelAgenda();
 
             const jenisAktif = document.getElementById('input-jenis-surat').value;
@@ -2840,6 +3039,9 @@
         window.closeConfirmModal = closeConfirmModal;
         window.terapkanKodeSyncCloud = terapkanKodeSyncCloud;
         window.salinKodeSyncCloud = salinKodeSyncCloud;
+        window.simpanKonfigurasiServerFirebase = simpanKonfigurasiServerFirebase;
+        window.hapusKonfigurasiServerFirebase = hapusKonfigurasiServerFirebase;
+        window.sinkronkanSemuaKeServer = sinkronkanSemuaKeServer;
         window.tambahAnggotaPindah = tambahAnggotaPindah;
         window.hapusAnggotaPindah = hapusAnggotaPindah;
         window.updateAnggotaPindah = updateAnggotaPindah;
