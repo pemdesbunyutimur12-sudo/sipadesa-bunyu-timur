@@ -116,7 +116,7 @@
             <!-- Navigasi Tab & Indikator Cloud -->
             <div class="flex flex-wrap items-center gap-2">
                 <!-- Status Sinkronisasi Cloud -->
-                <button type="button" onclick="switchTab('pengaturan')" id="cloud-status-badge" class="flex items-center gap-1.5 bg-emerald-950/80 hover:bg-emerald-950 border border-emerald-700/60 px-3 py-1.5 rounded-xl text-xs transition cursor-pointer" title="Klik untuk mengatur koneksi server online">
+                <button type="button" onclick="switchTab('pengaturan')" id="cloud-status-badge" class="flex items-center gap-1.5 bg-emerald-950/80 hover:bg-emerald-950 border border-emerald-700/60 px-3 py-1.5 rounded-xl text-xs transition cursor-pointer" title="Klik untuk melihat status koneksi server online">
                     <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
                     <span id="cloud-status-text" class="text-emerald-100 font-medium">Menghubungkan Server...</span>
                 </button>
@@ -878,12 +878,12 @@
                 </div>
             </div>
 
-            <!-- Koneksi Server Database Cloud (Agar Tersimpan di Server Saat Hosting di GitHub) -->
+            <!-- Koneksi Server Database Cloud (Sudah Terpasang Otomatis ke sipadesa-bunyu-timur) -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
                 <div class="border-b border-slate-100 pb-3 flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <h2 class="text-lg font-bold text-slate-800">Koneksi Server Database Online (Cloud Firestore)</h2>
-                        <p class="text-xs text-slate-500">Hubungkan ke server Firebase gratis agar seluruh surat &amp; nomor urut tersimpan permanen di server meskipun dibuka dari GitHub Pages.</p>
+                        <p class="text-xs text-slate-500">Server proyek <strong>sipadesa-bunyu-timur</strong> sudah tertanam otomatis agar seluruh surat &amp; nomor urut tersimpan permanen di server online.</p>
                     </div>
                     <span id="server-panel-status" class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-800">Menunggu Koneksi</span>
                 </div>
@@ -902,22 +902,22 @@
                     </div>
                 </div>
 
-                <!-- Konfigurasi Server Firebase Kustom untuk GitHub Pages -->
+                <!-- Konfigurasi Server Firebase -->
                 <div class="bg-sky-50/70 border border-sky-200 rounded-xl p-4 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <div class="text-xs font-bold text-sky-950">2. Konfigurasi Server Firebase (Untuk Hosting di GitHub Pages)</div>
-                            <div class="text-[11px] text-sky-800">Tempelkan kode <code class="bg-white px-1 py-0.5 rounded border border-sky-200">firebaseConfig</code> dari <a href="https://console.firebase.google.com/" target="_blank" class="underline font-semibold">console.firebase.google.com</a> agar data langsung tersimpan ke server Anda.</div>
+                            <div class="text-xs font-bold text-sky-950">2. Konfigurasi Server Firebase (Terpasang Otomatis)</div>
+                            <div class="text-[11px] text-sky-800">Terhubung otomatis ke proyek <code class="bg-white px-1 py-0.5 rounded border border-sky-200">sipadesa-bunyu-timur</code>.</div>
                         </div>
                     </div>
-                    <textarea id="input-custom-firebase-config" rows="4" placeholder='{"apiKey": "AIzaSy...", "authDomain": "desa-bunyu.firebaseapp.com", "projectId": "desa-bunyu", "storageBucket": "desa-bunyu.appspot.com", "messagingSenderId": "123456", "appId": "1:123456:web:abcdef"}' class="w-full rounded-xl border border-sky-300 bg-white px-3.5 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+                    <textarea id="input-custom-firebase-config" rows="4" class="w-full rounded-xl border border-sky-300 bg-white px-3.5 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex flex-wrap gap-2">
                             <button type="button" onclick="simpanKonfigurasiServerFirebase()" class="bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold px-4 py-2 rounded-xl transition cursor-pointer">
                                 <i class="fa-solid fa-server mr-1.5"></i>Simpan &amp; Hubungkan ke Server
                             </button>
                             <button type="button" onclick="hapusKonfigurasiServerFirebase()" class="bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer">
-                                Reset Konfigurasi
+                                Kembalikan ke Server Bawaan
                             </button>
                         </div>
                         <button type="button" onclick="sinkronkanSemuaKeServer()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer">
@@ -1003,12 +1003,22 @@
         import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // =========================================================================
-        // 1. KONSTANTA & DATA DEFAULT
+        // 1. KONSTANTA & KONFIGURASI SERVER FIREBASE DESA BUNYU TIMUR
         // =========================================================================
         const STORAGE_KEY_SETTINGS = 'sipadesa_bunyu_timur_settings_v2';
         const STORAGE_KEY_AGENDA = 'sipadesa_bunyu_timur_agenda_v2';
         const STORAGE_KEY_SYNC_CODE = 'sipadesa_bunyu_timur_sync_code_v1';
         const STORAGE_KEY_CUSTOM_FIREBASE = 'sipadesa_bunyu_timur_firebase_cfg_v1';
+
+        const EMBEDDED_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyBOOZgH6AHQItxcnDd_-QX88-y4SnsoVdw",
+            authDomain: "sipadesa-bunyu-timur.firebaseapp.com",
+            projectId: "sipadesa-bunyu-timur",
+            storageBucket: "sipadesa-bunyu-timur.firebasestorage.app",
+            messagingSenderId: "970694256957",
+            appId: "1:970694256957:web:c63be8c0a30d65e024bd54",
+            measurementId: "G-4ZKQT29736"
+        };
 
         const DEFAULT_SETTINGS = {
             kodeDesa: '65.01.10.2003',
@@ -1268,7 +1278,6 @@
         }
 
         function getActiveFirebaseConfig() {
-            // 1. Cek konfigurasi kustom yang disimpan user di Pengaturan (untuk GitHub Pages)
             try {
                 const customRaw = localStorage.getItem(STORAGE_KEY_CUSTOM_FIREBASE);
                 if (customRaw) {
@@ -1277,34 +1286,16 @@
                         return { config: parsed, isCustom: true };
                     }
                 }
-            } catch (e) {
-                console.warn('Konfigurasi kustom tidak valid:', e);
-            }
+            } catch (e) {}
 
-            // 2. Cek konfigurasi bawaan lingkungan canvas jika tersedia
-            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-                try {
-                    const parsed = JSON.parse(__firebase_config);
-                    if (parsed && parsed.apiKey) {
-                        return { config: parsed, isCustom: false };
-                    }
-                } catch (e) {}
-            }
-
-            return null;
+            return { config: EMBEDDED_FIREBASE_CONFIG, isCustom: true };
         }
 
         async function initCloudSync() {
             try {
                 const activeCfg = getActiveFirebaseConfig();
-                if (!activeCfg) {
-                    updateCloudStatusUI('offline', 'Server Belum Terhubung (Klik Atur)');
-                    return;
-                }
-
                 updateCloudStatusUI('connecting', 'Menghubungkan Server...');
 
-                // Hapus instance app lama jika user mengganti konfigurasi
                 const existingApps = getApps();
                 for (const oldApp of existingApps) {
                     await deleteApp(oldApp);
@@ -1314,11 +1305,7 @@
                 auth = getAuth(app);
                 db = getFirestore(app);
 
-                if (!activeCfg.isCustom && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
-                }
+                await signInAnonymously(auth);
                 currentUser = auth.currentUser;
 
                 if (currentUser) {
@@ -1329,12 +1316,12 @@
                 }
             } catch (err) {
                 console.warn('Sinkronisasi Server gagal:', err);
-                updateCloudStatusUI('offline', 'Server Offline (Cek Pengaturan)');
+                updateCloudStatusUI('offline', 'Server Terputus (Cek Koneksi)');
             }
         }
 
         function getCloudCollectionPath() {
-            const appId = typeof __app_id !== 'undefined' ? __app_id : 'sipadesa-bunyu-timur';
+            const appId = 'sipadesa-bunyu-timur';
             const cleanCode = (cloudSyncCode || 'bunyu-timur-6501102003').replace(/[^a-zA-Z0-9_-]/g, '_');
             return { appId, cleanCode };
         }
@@ -1421,7 +1408,6 @@
             try {
                 const { appId, cleanCode } = getCloudCollectionPath();
                 const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', `settings_${cleanCode}`, 'profil_desa');
-                // Hindari melebihi batas dokumen 1MB jika logo sangat besar
                 const payload = { ...settings };
                 if (payload.customLogoDataUrl && payload.customLogoDataUrl.length > 700000) {
                     payload.customLogoDataUrl = '';
@@ -1446,19 +1432,20 @@
         }
 
         function parseFirebaseConfigInput(rawInput) {
-            let text = rawInput.trim();
-            // Izinkan user menempelkan blok "const firebaseConfig = { ... };" langsung dari Firebase Console
-            const firstBrace = text.indexOf('{');
-            const lastBrace = text.lastIndexOf('}');
-            if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
-                text = text.slice(firstBrace, lastBrace + 1);
+            const text = rawInput.trim();
+            const configObj = {};
+            const keys = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'measurementId'];
+            keys.forEach((key) => {
+                const regex = new RegExp(`["']?${key}["']?\\s*:\\s*["']([^"']+)["']`);
+                const match = text.match(regex);
+                if (match && match[1]) {
+                    configObj[key] = match[1].trim();
+                }
+            });
+            if (configObj.apiKey && configObj.projectId) {
+                return configObj;
             }
-            // Ubah key JS tanpa tanda kutip menjadi JSON valid (misal apiKey: -> "apiKey":)
-            const normalizedJson = text
-                .replace(/(['"])?([a-zA-Z0-9_]+)(['"])?\s*:/g, '"$2":')
-                .replace(/'/g, '"')
-                .replace(/,\s*}/g, '}');
-            return JSON.parse(normalizedJson);
+            throw new Error('apiKey atau projectId tidak ditemukan');
         }
 
         async function simpanKonfigurasiServerFirebase() {
@@ -1469,30 +1456,26 @@
             }
             try {
                 const parsed = parseFirebaseConfigInput(raw);
-                if (!parsed.apiKey || !parsed.projectId) {
-                    showToast('Konfigurasi harus memuat apiKey dan projectId.', 'error');
-                    return;
-                }
                 localStorage.setItem(STORAGE_KEY_CUSTOM_FIREBASE, JSON.stringify(parsed));
                 document.getElementById('input-custom-firebase-config').value = JSON.stringify(parsed, null, 2);
                 await initCloudSync();
                 await sinkronkanSemuaKeServer();
                 showToast('Berhasil terhubung ke Server Firebase!', 'success');
             } catch (err) {
-                showToast('Format kode firebaseConfig tidak valid. Pastikan menyalin objek { ... } dengan benar.', 'error');
+                showToast('Format kode firebaseConfig tidak valid.', 'error');
             }
         }
 
         async function hapusKonfigurasiServerFirebase() {
             localStorage.removeItem(STORAGE_KEY_CUSTOM_FIREBASE);
-            document.getElementById('input-custom-firebase-config').value = '';
+            document.getElementById('input-custom-firebase-config').value = JSON.stringify(EMBEDDED_FIREBASE_CONFIG, null, 2);
             await initCloudSync();
-            showToast('Konfigurasi server kustom dihapus.', 'info');
+            showToast('Dikembalikan ke konfigurasi server sipadesa-bunyu-timur.', 'info');
         }
 
         async function sinkronkanSemuaKeServer() {
             if (!db || !currentUser) {
-                showToast('Server belum terhubung. Masukkan konfigurasi Firebase terlebih dahulu.', 'error');
+                showToast('Sedang menghubungkan ke server, coba beberapa detik lagi.', 'error');
                 return;
             }
             await pushSettingsToCloud();
@@ -1563,7 +1546,6 @@
             const toggleKiriTitle = document.getElementById('label-toggle-kiri-title');
             const toggleKiriDesc = document.getElementById('label-toggle-kiri-desc');
 
-            // Reset ke tampilan standar
             if (fieldNama) fieldNama.classList.remove('hidden');
             if (labelNamaPemohon) labelNamaPemohon.textContent = '1. Nama Lengkap Pemohon';
             if (fieldTtl) fieldTtl.classList.remove('hidden');
@@ -2463,7 +2445,7 @@
             if (synced) {
                 showToast(`Surat ${nomorLengkap} tersimpan ke Server & Buku Pencatatan!`, 'success');
             } else {
-                showToast(`Surat ${nomorLengkap} tersimpan di perangkat lokal (Hubungkan server di tab Pengaturan).`, 'info');
+                showToast(`Surat ${nomorLengkap} tersimpan di perangkat lokal.`, 'info');
             }
 
             if (cetakSetelahSimpan) {
@@ -2713,12 +2695,8 @@
             document.getElementById('set-kasipem-nama').value = settings.kasipemNama;
             document.getElementById('input-cloud-sync-code').value = cloudSyncCode;
 
-            const savedCustomFirebase = localStorage.getItem(STORAGE_KEY_CUSTOM_FIREBASE);
-            if (savedCustomFirebase) {
-                try {
-                    document.getElementById('input-custom-firebase-config').value = JSON.stringify(JSON.parse(savedCustomFirebase), null, 2);
-                } catch (e) {}
-            }
+            const activeCfg = getActiveFirebaseConfig();
+            document.getElementById('input-custom-firebase-config').value = JSON.stringify(activeCfg.config, null, 2);
 
             const prevLogoImg = document.getElementById('prev-kop-logo-img');
             const prevLogoSvg = document.getElementById('prev-kop-logo-svg');
