@@ -389,14 +389,10 @@
                                 <input type="text" id="input-skpk-kepala-kk" oninput="updatePreview()" placeholder="Nama Kepala Keluarga" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
                             </div>
                             <div>
-                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">NIK Pemohon / Pelapor</label>
-                                <input type="text" id="input-skpk-nik-pemohon" oninput="updatePreview()" placeholder="NIK Pemohon" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono">
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Nama Pemohon (Tanda Tangan)</label>
+                                <input type="text" id="input-skpk-nama-pemohon" oninput="updatePreview()" placeholder="Kosongkan jika sama dg Kepala KK" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
                             </div>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Nama Lengkap Pemohon</label>
-                                <input type="text" id="input-skpk-nama-pemohon" oninput="updatePreview()" placeholder="Nama Lengkap Pemohon" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
-                            </div>
-                            <div>
+                            <div class="sm:col-span-2">
                                 <label class="block text-[11px] font-semibold text-slate-700 mb-1">RT / RW Asal (Bunyu Timur)</label>
                                 <input type="text" id="input-skpk-rt-asal" oninput="updatePreview()" placeholder="RT. 006 / RW. -" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
                             </div>
@@ -878,12 +874,12 @@
                 </div>
             </div>
 
-            <!-- Koneksi Server Database Cloud (Sudah Terpasang Otomatis ke sipadesa-bunyu-timur) -->
+            <!-- Koneksi Server Database Cloud -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
                 <div class="border-b border-slate-100 pb-3 flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <h2 class="text-lg font-bold text-slate-800">Koneksi Server Database Online (Cloud Firestore)</h2>
-                        <p class="text-xs text-slate-500">Server proyek <strong>sipadesa-bunyu-timur</strong> sudah tertanam otomatis agar seluruh surat &amp; nomor urut tersimpan permanen di server online.</p>
+                        <p class="text-xs text-slate-500">Hubungkan ke proyek Firebase Anda agar seluruh surat &amp; nomor urut tersimpan permanen di server online.</p>
                     </div>
                     <div class="flex items-center gap-2">
                         <span id="server-panel-status" class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-800">Menunggu Koneksi</span>
@@ -891,6 +887,17 @@
                             <i class="fa-solid fa-rotate-right mr-1"></i>Sambungkan Ulang
                         </button>
                     </div>
+                </div>
+
+                <!-- Peringatan Error API Key jika ditolak Google -->
+                <div id="server-error-alert" class="hidden bg-rose-50 border border-rose-300 rounded-xl p-4 text-xs text-rose-900 space-y-1.5">
+                    <div class="font-bold flex items-center gap-1.5">
+                        <i class="fa-solid fa-triangle-exclamation text-rose-600"></i>
+                        <span id="server-error-title">Koneksi Server Ditolak oleh Google Firebase</span>
+                    </div>
+                    <p id="server-error-desc" class="leading-relaxed">
+                        Google menolak nilai <code>apiKey</code> pada konfigurasi saat ini (<code>auth/api-key-not-valid</code>). Silakan salin ulang kode <code>firebaseConfig</code> asli dari <strong>Firebase Console &gt; Project Settings &gt; Your apps</strong>, tempelkan pada kotak nomor 2 di bawah, lalu klik <strong>Simpan &amp; Hubungkan ke Server</strong>.
+                    </p>
                 </div>
 
                 <!-- Kode Sinkronisasi Desa -->
@@ -911,18 +918,25 @@
                 <div class="bg-sky-50/70 border border-sky-200 rounded-xl p-4 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <div class="text-xs font-bold text-sky-950">2. Konfigurasi Server Firebase (Terpasang Otomatis)</div>
-                            <div class="text-[11px] text-sky-800">Terhubung otomatis ke proyek <code class="bg-white px-1 py-0.5 rounded border border-sky-200">sipadesa-bunyu-timur</code> dengan mode anti-putus (Long Polling).</div>
+                            <div class="text-xs font-bold text-sky-950">2. Konfigurasi Server Firebase (<code class="bg-white px-1 py-0.5 rounded border border-sky-200">firebaseConfig</code>)</div>
+                            <div class="text-[11px] text-sky-800">Tempelkan blok konfigurasi dari <strong>Firebase Console &gt; Project Settings</strong> (pastikan <code>apiKey</code> asli &amp; valid).</div>
                         </div>
                     </div>
-                    <textarea id="input-custom-firebase-config" rows="4" class="w-full rounded-xl border border-sky-300 bg-white px-3.5 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+                    <textarea id="input-custom-firebase-config" rows="6" placeholder='{
+  "apiKey": "AIzaSy...",
+  "authDomain": "sipadesa-bunyu-timur.firebaseapp.com",
+  "projectId": "sipadesa-bunyu-timur",
+  "storageBucket": "sipadesa-bunyu-timur.firebasestorage.app",
+  "messagingSenderId": "...",
+  "appId": "..."
+}' class="w-full rounded-xl border border-sky-300 bg-white px-3.5 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex flex-wrap gap-2">
                             <button type="button" onclick="simpanKonfigurasiServerFirebase()" class="bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold px-4 py-2 rounded-xl transition cursor-pointer">
                                 <i class="fa-solid fa-server mr-1.5"></i>Simpan &amp; Hubungkan ke Server
                             </button>
                             <button type="button" onclick="hapusKonfigurasiServerFirebase()" class="bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer">
-                                Kembalikan ke Server Bawaan
+                                Reset Konfigurasi
                             </button>
                         </div>
                         <button type="button" onclick="sinkronkanSemuaKeServer()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer">
@@ -1015,16 +1029,6 @@
         const STORAGE_KEY_SYNC_CODE = 'sipadesa_bunyu_timur_sync_code_v1';
         const STORAGE_KEY_CUSTOM_FIREBASE = 'sipadesa_bunyu_timur_firebase_cfg_v1';
 
-        const EMBEDDED_FIREBASE_CONFIG = {
-            apiKey: "AIzaSyBOOZgH6AHQItxcnDd_-QX88-y4SnsoVdw",
-            authDomain: "sipadesa-bunyu-timur.firebaseapp.com",
-            projectId: "sipadesa-bunyu-timur",
-            storageBucket: "sipadesa-bunyu-timur.firebasestorage.app",
-            messagingSenderId: "970694256957",
-            appId: "1:970694256957:web:c63be8c0a30d65e024bd54",
-            measurementId: "G-4ZKQT29736"
-        };
-
         const DEFAULT_SETTINGS = {
             kodeDesa: '65.01.10.2003',
             kabupaten: 'PEMERINTAH KABUPATEN BULUNGAN',
@@ -1105,6 +1109,7 @@
         let unsubscribeSettingsSnapshot = null;
         let reconnectTimer = null;
         let isInitializingCloud = false;
+        let hasInvalidApiKeyError = false;
         let cloudSyncCode = new URLSearchParams(window.location.search).get('kode') || localStorage.getItem(STORAGE_KEY_SYNC_CODE) || 'bunyu-timur-6501102003';
         if (new URLSearchParams(window.location.search).get('kode')) {
             localStorage.setItem(STORAGE_KEY_SYNC_CODE, cloudSyncCode);
@@ -1224,7 +1229,7 @@
         }
 
         // =========================================================================
-        // 3. PENYIMPANAN LOKAL & SINKRONISASI SERVER CLOUD FIREBASE (ANTI-PUTUS)
+        // 3. PENYIMPANAN LOKAL & SINKRONISASI SERVER CLOUD FIREBASE
         // =========================================================================
         function loadLocalData() {
             try {
@@ -1284,25 +1289,37 @@
             }
         }
 
+        function setServerErrorAlert(show, title = '', desc = '') {
+            const alertBox = document.getElementById('server-error-alert');
+            if (!alertBox) return;
+            if (!show) {
+                alertBox.classList.add('hidden');
+                return;
+            }
+            if (title) document.getElementById('server-error-title').textContent = title;
+            if (desc) document.getElementById('server-error-desc').innerHTML = desc;
+            alertBox.classList.remove('hidden');
+        }
+
         function getActiveFirebaseConfig() {
             try {
                 const customRaw = localStorage.getItem(STORAGE_KEY_CUSTOM_FIREBASE);
                 if (customRaw) {
                     const parsed = JSON.parse(customRaw);
-                    if (parsed && parsed.apiKey && parsed.projectId && !parsed.apiKey.includes('B0OZ')) {
-                        return { config: parsed, isCustom: true };
-                    } else {
-                        localStorage.removeItem(STORAGE_KEY_CUSTOM_FIREBASE);
+                    if (parsed && parsed.apiKey && parsed.projectId) {
+                        return { config: parsed, isConfigured: true };
                     }
                 }
             } catch (e) {}
 
-            return { config: EMBEDDED_FIREBASE_CONFIG, isCustom: true };
+            return { config: null, isConfigured: false };
         }
 
         function scheduleAutoReconnect(delayMs = 5000) {
+            if (hasInvalidApiKeyError) return;
             if (reconnectTimer) clearTimeout(reconnectTimer);
             reconnectTimer = setTimeout(() => {
+                if (hasInvalidApiKeyError) return;
                 if (!navigator.onLine) {
                     updateCloudStatusUI('offline', 'Menunggu Internet...');
                     scheduleAutoReconnect(5000);
@@ -1319,9 +1336,17 @@
 
         async function initCloudSync() {
             if (isInitializingCloud) return;
+            const activeCfg = getActiveFirebaseConfig();
+            if (!activeCfg.isConfigured || !activeCfg.config) {
+                updateCloudStatusUI('offline', 'Server Belum Diatur (Klik Pengaturan)');
+                return;
+            }
+
             isInitializingCloud = true;
+            hasInvalidApiKeyError = false;
+            setServerErrorAlert(false);
+
             try {
-                const activeCfg = getActiveFirebaseConfig();
                 updateCloudStatusUI('connecting', 'Menghubungkan Server...');
 
                 if (unsubscribeAgendaSnapshot) {
@@ -1340,7 +1365,6 @@
 
                 const app = initializeApp(activeCfg.config);
                 auth = getAuth(app);
-                // Gunakan experimentalAutoDetectLongPolling agar koneksi stabil & tidak putus di WiFi/seluler
                 db = initializeFirestore(app, {
                     experimentalAutoDetectLongPolling: true,
                     useFetchStreams: false
@@ -1365,15 +1389,41 @@
                     scheduleAutoReconnect(5000);
                 }
             } catch (err) {
-                console.warn('Sinkronisasi Server terganggu, menyambung ulang:', err);
-                updateCloudStatusUI('offline', 'Menyambung Ulang...');
-                scheduleAutoReconnect(5000);
+                const errCode = err?.code || '';
+                const errMsg = err?.message || '';
+                if (errCode.includes('api-key-not-valid') || errMsg.includes('api-key-not-valid')) {
+                    hasInvalidApiKeyError = true;
+                    updateCloudStatusUI('offline', 'API Key Tidak Valid (Periksa Pengaturan)');
+                    setServerErrorAlert(
+                        true,
+                        'API Key Firebase Ditolak Google (auth/api-key-not-valid)',
+                        'Nilai <code>apiKey</code> yang dimasukkan tidak valid atau salah ketik. Silakan salin ulang kode <code>firebaseConfig</code> asli dari <strong>Firebase Console &gt; Project Settings &gt; Your apps</strong>, tempelkan pada kotak nomor 2 di bawah, lalu klik <strong>Simpan &amp; Hubungkan ke Server</strong>.'
+                    );
+                } else if (errCode.includes('operation-not-allowed') || errCode.includes('admin-restricted-operation')) {
+                    hasInvalidApiKeyError = true;
+                    updateCloudStatusUI('offline', 'Login Anonim Belum Aktif');
+                    setServerErrorAlert(
+                        true,
+                        'Login Anonim Belum Diaktifkan di Firebase Console',
+                        'Buka <strong>Firebase Console &gt; Authentication &gt; Sign-in method</strong>, lalu aktifkan (Enable) opsi <strong>Anonymous</strong> dan klik Save.'
+                    );
+                } else {
+                    console.warn('Sinkronisasi Server terganggu, menyambung ulang:', err);
+                    updateCloudStatusUI('offline', 'Menyambung Ulang...');
+                    scheduleAutoReconnect(6000);
+                }
             } finally {
                 isInitializingCloud = false;
             }
         }
 
         function hubungkanUlangServer() {
+            const activeCfg = getActiveFirebaseConfig();
+            if (!activeCfg.isConfigured) {
+                showToast('Tempelkan kode firebaseConfig terlebih dahulu di kotak nomor 2.', 'error');
+                return;
+            }
+            hasInvalidApiKeyError = false;
             showToast('Menyambungkan ulang ke server Firebase...', 'info');
             initCloudSync();
         }
@@ -1421,11 +1471,12 @@
                     updateCloudStatusUI('offline', 'Offline (Tersimpan Lokal)');
                 } else {
                     updateCloudStatusUI('online', 'Tersimpan di Server');
+                    setServerErrorAlert(false);
                 }
             }, (error) => {
                 console.warn('Koneksi stream agenda terputus sementara:', error);
                 updateCloudStatusUI('offline', 'Menyambung Ulang...');
-                scheduleAutoReconnect(4000);
+                scheduleAutoReconnect(5000);
             });
         }
 
@@ -1455,7 +1506,7 @@
 
         async function pushRecordToCloud(record) {
             if (!db || !currentUser) {
-                scheduleAutoReconnect(1500);
+                if (!hasInvalidApiKeyError) scheduleAutoReconnect(1500);
                 return false;
             }
             try {
@@ -1473,7 +1524,7 @@
 
         async function pushSettingsToCloud() {
             if (!db || !currentUser) {
-                scheduleAutoReconnect(1500);
+                if (!hasInvalidApiKeyError) scheduleAutoReconnect(1500);
                 return false;
             }
             try {
@@ -1531,9 +1582,12 @@
                 const parsed = parseFirebaseConfigInput(raw);
                 localStorage.setItem(STORAGE_KEY_CUSTOM_FIREBASE, JSON.stringify(parsed));
                 document.getElementById('input-custom-firebase-config').value = JSON.stringify(parsed, null, 2);
+                hasInvalidApiKeyError = false;
                 await initCloudSync();
-                await sinkronkanSemuaKeServer();
-                showToast('Berhasil terhubung ke Server Firebase!', 'success');
+                if (!hasInvalidApiKeyError && currentUser) {
+                    await sinkronkanSemuaKeServer();
+                    showToast('Berhasil terhubung ke Server Firebase!', 'success');
+                }
             } catch (err) {
                 showToast('Format kode firebaseConfig tidak valid.', 'error');
             }
@@ -1541,14 +1595,16 @@
 
         async function hapusKonfigurasiServerFirebase() {
             localStorage.removeItem(STORAGE_KEY_CUSTOM_FIREBASE);
-            document.getElementById('input-custom-firebase-config').value = JSON.stringify(EMBEDDED_FIREBASE_CONFIG, null, 2);
-            await initCloudSync();
-            showToast('Dikembalikan ke konfigurasi server sipadesa-bunyu-timur.', 'info');
+            document.getElementById('input-custom-firebase-config').value = '';
+            hasInvalidApiKeyError = false;
+            setServerErrorAlert(false);
+            updateCloudStatusUI('offline', 'Server Belum Diatur (Klik Pengaturan)');
+            showToast('Konfigurasi server dihapus dari browser ini.', 'info');
         }
 
         async function sinkronkanSemuaKeServer() {
             if (!db || !currentUser) {
-                showToast('Sedang menghubungkan ke server, coba beberapa detik lagi.', 'error');
+                showToast('Server belum terhubung. Pastikan konfigurasi firebaseConfig valid.', 'error');
                 return;
             }
             await pushSettingsToCloud();
@@ -1977,8 +2033,6 @@
                 `;
             } else if (jenis === 'SKPK') {
                 const kepalaKk = document.getElementById('input-skpk-kepala-kk').value || '-';
-                const nikPemohon = document.getElementById('input-skpk-nik-pemohon').value || '-';
-                const namaPemohon = document.getElementById('input-skpk-nama-pemohon').value || kepalaKk;
                 const rtAsal = document.getElementById('input-skpk-rt-asal').value || '-';
                 const klasifikasiKode = document.getElementById('input-skpk-klasifikasi').value || '4';
                 const alasanKode = document.getElementById('input-skpk-alasan').value || '1';
@@ -2052,8 +2106,6 @@
                         <tr><td></td><td style="padding-left: 10px;">a. Desa / Kelurahan</td><td class="colon-col">:</td><td>Bunyu Timur &nbsp;&nbsp;&nbsp;&nbsp; c. Kab/Kota : Bulungan</td></tr>
                         <tr><td></td><td style="padding-left: 10px;">b. Kecamatan</td><td class="colon-col">:</td><td>Bunyu &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; d. Provinsi &nbsp;: Kalimantan Utara</td></tr>
                         <tr><td></td><td style="padding-left: 10px;">Kode Pos</td><td class="colon-col">:</td><td>77281 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Telepon &nbsp;&nbsp;&nbsp;: ${escapeHtml(telpTujuan)}</td></tr>
-                        <tr><td class="num-col">4.</td><td class="label-col">NIK Pemohon</td><td class="colon-col">:</td><td>${escapeHtml(nikPemohon)}</td></tr>
-                        <tr><td class="num-col">5.</td><td class="label-col">Nama Lengkap Pemohon</td><td class="colon-col">:</td><td>${escapeHtml(namaPemohon)}</td></tr>
                     </table>
 
                     <div style="font-weight: bold; font-size: 10pt; background: #f3f4f6; border: 1px solid #000; padding: 2px 6px; margin-bottom: 4px;">DATA KEPINDAHAN</div>
@@ -2301,7 +2353,6 @@
                 document.getElementById('input-pekerjaan').value = '';
                 document.getElementById('input-alamat').value = '';
                 document.getElementById('input-skpk-kepala-kk').value = '';
-                document.getElementById('input-skpk-nik-pemohon').value = '';
                 document.getElementById('input-skpk-nama-pemohon').value = '';
                 document.getElementById('input-skpk-rt-asal').value = '';
                 document.getElementById('input-skpk-alamat-tujuan').value = '';
@@ -2359,7 +2410,6 @@
             document.getElementById('toggle-camat').checked = true;
 
             document.getElementById('input-skpk-kepala-kk').value = '';
-            document.getElementById('input-skpk-nik-pemohon').value = '';
             document.getElementById('input-skpk-nama-pemohon').value = '';
             document.getElementById('input-skpk-rt-asal').value = '';
             document.getElementById('input-skpk-alamat-tujuan').value = '';
@@ -2482,7 +2532,6 @@
                 } : null,
                 skpkData: jenisSurat === 'SKPK' ? {
                     kepalaKk: document.getElementById('input-skpk-kepala-kk').value.trim(),
-                    nikPemohon: document.getElementById('input-skpk-nik-pemohon').value.trim(),
                     namaPemohon: document.getElementById('input-skpk-nama-pemohon').value.trim(),
                     rtAsal: document.getElementById('input-skpk-rt-asal').value.trim(),
                     klasifikasi: document.getElementById('input-skpk-klasifikasi').value,
@@ -2680,7 +2729,6 @@
 
             if (record.jenisSurat === 'SKPK' && record.skpkData) {
                 document.getElementById('input-skpk-kepala-kk').value = record.skpkData.kepalaKk || '';
-                document.getElementById('input-skpk-nik-pemohon').value = record.skpkData.nikPemohon || '';
                 document.getElementById('input-skpk-nama-pemohon').value = record.skpkData.namaPemohon || '';
                 document.getElementById('input-skpk-rt-asal').value = record.skpkData.rtAsal || '';
                 document.getElementById('input-skpk-klasifikasi').value = record.skpkData.klasifikasi || '4';
@@ -2769,7 +2817,9 @@
             document.getElementById('input-cloud-sync-code').value = cloudSyncCode;
 
             const activeCfg = getActiveFirebaseConfig();
-            document.getElementById('input-custom-firebase-config').value = JSON.stringify(activeCfg.config, null, 2);
+            document.getElementById('input-custom-firebase-config').value = activeCfg.isConfigured
+                ? JSON.stringify(activeCfg.config, null, 2)
+                : '';
 
             const prevLogoImg = document.getElementById('prev-kop-logo-img');
             const prevLogoSvg = document.getElementById('prev-kop-logo-svg');
