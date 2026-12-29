@@ -885,7 +885,12 @@
                         <h2 class="text-lg font-bold text-slate-800">Koneksi Server Database Online (Cloud Firestore)</h2>
                         <p class="text-xs text-slate-500">Server proyek <strong>sipadesa-bunyu-timur</strong> sudah tertanam otomatis agar seluruh surat &amp; nomor urut tersimpan permanen di server online.</p>
                     </div>
-                    <span id="server-panel-status" class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-800">Menunggu Koneksi</span>
+                    <div class="flex items-center gap-2">
+                        <span id="server-panel-status" class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-800">Menunggu Koneksi</span>
+                        <button type="button" onclick="hubungkanUlangServer()" class="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white transition cursor-pointer">
+                            <i class="fa-solid fa-rotate-right mr-1"></i>Sambungkan Ulang
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Kode Sinkronisasi Desa -->
@@ -907,7 +912,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <div class="text-xs font-bold text-sky-950">2. Konfigurasi Server Firebase (Terpasang Otomatis)</div>
-                            <div class="text-[11px] text-sky-800">Terhubung otomatis ke proyek <code class="bg-white px-1 py-0.5 rounded border border-sky-200">sipadesa-bunyu-timur</code>.</div>
+                            <div class="text-[11px] text-sky-800">Terhubung otomatis ke proyek <code class="bg-white px-1 py-0.5 rounded border border-sky-200">sipadesa-bunyu-timur</code> dengan mode anti-putus (Long Polling).</div>
                         </div>
                     </div>
                     <textarea id="input-custom-firebase-config" rows="4" class="w-full rounded-xl border border-sky-300 bg-white px-3.5 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
@@ -999,8 +1004,8 @@
     <!-- =================================================================== -->
     <script type="module">
         import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { initializeFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // =========================================================================
         // 1. KONSTANTA & KONFIGURASI SERVER FIREBASE DESA BUNYU TIMUR
@@ -1098,6 +1103,8 @@
         let currentUser = null;
         let unsubscribeAgendaSnapshot = null;
         let unsubscribeSettingsSnapshot = null;
+        let reconnectTimer = null;
+        let isInitializingCloud = false;
         let cloudSyncCode = new URLSearchParams(window.location.search).get('kode') || localStorage.getItem(STORAGE_KEY_SYNC_CODE) || 'bunyu-timur-6501102003';
         if (new URLSearchParams(window.location.search).get('kode')) {
             localStorage.setItem(STORAGE_KEY_SYNC_CODE, cloudSyncCode);
@@ -1217,7 +1224,7 @@
         }
 
         // =========================================================================
-        // 3. PENYIMPANAN LOKAL & SINKRONISASI SERVER CLOUD FIREBASE
+        // 3. PENYIMPANAN LOKAL & SINKRONISASI SERVER CLOUD FIREBASE (ANTI-PUTUS)
         // =========================================================================
         function loadLocalData() {
             try {
@@ -1291,10 +1298,38 @@
             return { config: EMBEDDED_FIREBASE_CONFIG, isCustom: true };
         }
 
+        function scheduleAutoReconnect(delayMs = 5000) {
+            if (reconnectTimer) clearTimeout(reconnectTimer);
+            reconnectTimer = setTimeout(() => {
+                if (!navigator.onLine) {
+                    updateCloudStatusUI('offline', 'Menunggu Internet...');
+                    scheduleAutoReconnect(5000);
+                    return;
+                }
+                if (db && currentUser) {
+                    subscribeCloudAgenda();
+                    subscribeCloudSettings();
+                } else {
+                    initCloudSync();
+                }
+            }, delayMs);
+        }
+
         async function initCloudSync() {
+            if (isInitializingCloud) return;
+            isInitializingCloud = true;
             try {
                 const activeCfg = getActiveFirebaseConfig();
                 updateCloudStatusUI('connecting', 'Menghubungkan Server...');
+
+                if (unsubscribeAgendaSnapshot) {
+                    unsubscribeAgendaSnapshot();
+                    unsubscribeAgendaSnapshot = null;
+                }
+                if (unsubscribeSettingsSnapshot) {
+                    unsubscribeSettingsSnapshot();
+                    unsubscribeSettingsSnapshot = null;
+                }
 
                 const existingApps = getApps();
                 for (const oldApp of existingApps) {
@@ -1303,21 +1338,42 @@
 
                 const app = initializeApp(activeCfg.config);
                 auth = getAuth(app);
-                db = getFirestore(app);
+                // Gunakan experimentalAutoDetectLongPolling agar koneksi stabil & tidak putus di WiFi/seluler
+                db = initializeFirestore(app, {
+                    experimentalAutoDetectLongPolling: true,
+                    useFetchStreams: false
+                });
 
-                await signInAnonymously(auth);
-                currentUser = auth.currentUser;
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        currentUser = user;
+                        subscribeCloudAgenda();
+                        subscribeCloudSettings();
+                    }
+                });
+
+                const cred = await signInAnonymously(auth);
+                currentUser = cred.user;
 
                 if (currentUser) {
                     subscribeCloudAgenda();
                     subscribeCloudSettings();
                 } else {
-                    updateCloudStatusUI('offline', 'Gagal Autentikasi Server');
+                    updateCloudStatusUI('offline', 'Menyambung Ulang...');
+                    scheduleAutoReconnect(5000);
                 }
             } catch (err) {
-                console.warn('Sinkronisasi Server gagal:', err);
-                updateCloudStatusUI('offline', 'Server Terputus (Cek Koneksi)');
+                console.warn('Sinkronisasi Server terganggu, menyambung ulang:', err);
+                updateCloudStatusUI('offline', 'Menyambung Ulang...');
+                scheduleAutoReconnect(5000);
+            } finally {
+                isInitializingCloud = false;
             }
+        }
+
+        function hubungkanUlangServer() {
+            showToast('Menyambungkan ulang ke server Firebase...', 'info');
+            initCloudSync();
         }
 
         function getCloudCollectionPath() {
@@ -1335,7 +1391,7 @@
             const { appId, cleanCode } = getCloudCollectionPath();
             const colRef = collection(db, 'artifacts', appId, 'public', 'data', `agenda_${cleanCode}`);
 
-            unsubscribeAgendaSnapshot = onSnapshot(colRef, (snapshot) => {
+            unsubscribeAgendaSnapshot = onSnapshot(colRef, { includeMetadataChanges: true }, (snapshot) => {
                 const cloudMap = new Map();
                 agendaList.forEach(item => cloudMap.set(item.id, item));
 
@@ -1359,10 +1415,15 @@
                     updatePreview();
                 }
 
-                updateCloudStatusUI('online', 'Tersimpan di Server');
+                if (snapshot.metadata && snapshot.metadata.fromCache && !navigator.onLine) {
+                    updateCloudStatusUI('offline', 'Offline (Tersimpan Lokal)');
+                } else {
+                    updateCloudStatusUI('online', 'Tersimpan di Server');
+                }
             }, (error) => {
-                console.warn('Gagal sinkron data server:', error);
-                updateCloudStatusUI('offline', 'Server Terputus');
+                console.warn('Koneksi stream agenda terputus sementara:', error);
+                updateCloudStatusUI('offline', 'Menyambung Ulang...');
+                scheduleAutoReconnect(4000);
             });
         }
 
@@ -1386,25 +1447,33 @@
                     }
                 }
             }, (err) => {
-                console.warn('Gagal sinkron pengaturan server:', err);
+                console.warn('Koneksi stream pengaturan terputus sementara:', err);
             });
         }
 
         async function pushRecordToCloud(record) {
-            if (!db || !currentUser) return false;
+            if (!db || !currentUser) {
+                scheduleAutoReconnect(1500);
+                return false;
+            }
             try {
                 const { appId, cleanCode } = getCloudCollectionPath();
                 const docRef = doc(db, 'artifacts', appId, 'public', 'data', `agenda_${cleanCode}`, record.id);
                 await setDoc(docRef, record);
+                updateCloudStatusUI('online', 'Tersimpan di Server');
                 return true;
             } catch (err) {
                 console.warn('Gagal unggah surat ke server:', err);
+                scheduleAutoReconnect(3000);
                 return false;
             }
         }
 
         async function pushSettingsToCloud() {
-            if (!db || !currentUser) return false;
+            if (!db || !currentUser) {
+                scheduleAutoReconnect(1500);
+                return false;
+            }
             try {
                 const { appId, cleanCode } = getCloudCollectionPath();
                 const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', `settings_${cleanCode}`, 'profil_desa');
@@ -1413,9 +1482,11 @@
                     payload.customLogoDataUrl = '';
                 }
                 await setDoc(settingsDocRef, payload);
+                updateCloudStatusUI('online', 'Tersimpan di Server');
                 return true;
             } catch (err) {
                 console.warn('Gagal simpan pengaturan ke server:', err);
+                scheduleAutoReconnect(3000);
                 return false;
             }
         }
@@ -3020,6 +3091,7 @@
         window.simpanKonfigurasiServerFirebase = simpanKonfigurasiServerFirebase;
         window.hapusKonfigurasiServerFirebase = hapusKonfigurasiServerFirebase;
         window.sinkronkanSemuaKeServer = sinkronkanSemuaKeServer;
+        window.hubungkanUlangServer = hubungkanUlangServer;
         window.tambahAnggotaPindah = tambahAnggotaPindah;
         window.hapusAnggotaPindah = hapusAnggotaPindah;
         window.updateAnggotaPindah = updateAnggotaPindah;
@@ -3027,6 +3099,20 @@
         // =========================================================================
         // 9. INISIALISASI SAAT HALAMAN DIMUAT
         // =========================================================================
+        window.addEventListener('online', () => {
+            initCloudSync();
+        });
+
+        window.addEventListener('offline', () => {
+            updateCloudStatusUI('offline', 'Offline (Tersimpan Lokal)');
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && (!db || !currentUser)) {
+                initCloudSync();
+            }
+        });
+
         window.addEventListener('DOMContentLoaded', () => {
             loadLocalData();
             applySettingsToUI();
