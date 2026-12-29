@@ -1011,7 +1011,7 @@
         const STORAGE_KEY_CUSTOM_FIREBASE = 'sipadesa_bunyu_timur_firebase_cfg_v1';
 
         const EMBEDDED_FIREBASE_CONFIG = {
-            apiKey: "AIzaSyBOOZgH6AHQItxcnDd_-QX88-y4SnsoVdw",
+            apiKey: "AIzaSyB0OZgH6AHQItxcnDd_-QX88-y4SnsoVdw",
             authDomain: "sipadesa-bunyu-timur.firebaseapp.com",
             projectId: "sipadesa-bunyu-timur",
             storageBucket: "sipadesa-bunyu-timur.firebasestorage.app",
@@ -1282,7 +1282,7 @@
                 const customRaw = localStorage.getItem(STORAGE_KEY_CUSTOM_FIREBASE);
                 if (customRaw) {
                     const parsed = JSON.parse(customRaw);
-                    if (parsed && parsed.apiKey && parsed.projectId) {
+                    if (parsed && parsed.apiKey && parsed.projectId && !parsed.apiKey.includes('BOOZ')) {
                         return { config: parsed, isCustom: true };
                     }
                 }
