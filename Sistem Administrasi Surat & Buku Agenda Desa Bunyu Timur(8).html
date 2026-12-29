@@ -1,0 +1,2865 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIPADESA - Layanan Surat & Buku Agenda Desa Bunyu Timur</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Kertas F4 / Folio (215mm x 330mm) */
+        .paper-f4 {
+            width: 215mm;
+            min-height: 330mm;
+            background: #ffffff;
+            color: #000000;
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 11.5pt;
+            line-height: 1.38;
+            padding: 13mm 18mm 15mm 20mm;
+            box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.18);
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        .surat-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .surat-table td {
+            vertical-align: top;
+            padding: 1.8px 0;
+        }
+
+        .surat-table td.num-col {
+            width: 24px;
+        }
+
+        .surat-table td.label-col {
+            width: 195px;
+        }
+
+        .surat-table td.colon-col {
+            width: 14px;
+            text-align: center;
+        }
+
+        /* Aturan Khusus Cetak Printer Kertas F4 */
+        @media print {
+            @page {
+                size: 215mm 330mm;
+                margin: 0;
+            }
+
+            body {
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            body.print-surat-mode #print-area-surat {
+                display: block !important;
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 215mm !important;
+                min-height: 330mm !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+                padding: 13mm 18mm 15mm 20mm !important;
+            }
+
+            body.print-surat-mode #print-area-register {
+                display: none !important;
+            }
+
+            body.print-register-mode #print-area-surat {
+                display: none !important;
+            }
+
+            body.print-register-mode #print-area-register {
+                display: block !important;
+                width: 100% !important;
+                padding: 12mm !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- NAVBAR APLIKASI -->
+    <header class="no-print bg-emerald-900 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="bg-emerald-700/80 border border-emerald-500/40 p-2 rounded-xl">
+                    <i class="fa-solid fa-file-signature text-xl text-amber-300"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">SIPADESA BUNYU TIMUR</h1>
+                    <p class="text-[11px] text-emerald-200">Layanan Persuratan &amp; Buku Pencatatan Terintegrasi (F4)</p>
+                </div>
+            </div>
+
+            <!-- Navigasi Tab & Indikator Cloud -->
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Status Sinkronisasi Cloud -->
+                <div id="cloud-status-badge" class="flex items-center gap-1.5 bg-emerald-950/80 border border-emerald-700/60 px-3 py-1.5 rounded-xl text-xs">
+                    <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span id="cloud-status-text" class="text-emerald-100 font-medium">Menghubungkan Cloud...</span>
+                </div>
+
+                <nav class="flex bg-emerald-950/70 p-1 rounded-xl border border-emerald-700/50">
+                    <button type="button" onclick="switchTab('buat-surat')" id="tab-btn-buat-surat" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-emerald-900 shadow-sm transition cursor-pointer">
+                        <i class="fa-solid fa-pen-to-square mr-1.5"></i>Buat Surat
+                    </button>
+                    <button type="button" onclick="switchTab('buku-agenda')" id="tab-btn-buku-agenda" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-emerald-100 hover:text-white transition cursor-pointer">
+                        <i class="fa-solid fa-book mr-1.5"></i>Buku Pencatatan
+                        <span id="badge-total-agenda" class="ml-1 bg-amber-400 text-emerald-950 text-[11px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+                    </button>
+                    <button type="button" onclick="switchTab('pengaturan')" id="tab-btn-pengaturan" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-emerald-100 hover:text-white transition cursor-pointer">
+                        <i class="fa-solid fa-gear mr-1.5"></i>Pengaturan
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- KONTEN UTAMA -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5">
+
+        <!-- =============================================================== -->
+        <!-- TAB 1: BUAT & CETAK SURAT                                       -->
+        <!-- =============================================================== -->
+        <section id="tab-buat-surat" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- PANEL KIRI: FORMULIR INPUT -->
+            <div class="no-print lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-800">Formulir Pelayanan Surat</h2>
+                        <p id="mode-form-label" class="text-xs text-slate-500">Mode: Buat Surat Baru (Otomatis Sinkron Agenda)</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="isiContohSesuaiJenis()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-2.5 py-1.5 rounded-lg transition cursor-pointer" title="Isi data contoh untuk jenis surat terpilih">
+                            <i class="fa-solid fa-wand-magic-sparkles mr-1 text-emerald-600"></i>Contoh
+                        </button>
+                        <button type="button" onclick="resetFormToNew()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-2.5 py-1.5 rounded-lg transition cursor-pointer" title="Kosongkan formulir untuk surat baru">
+                            <i class="fa-solid fa-rotate-left mr-1"></i>Baru
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Banner Mode Edit -->
+                <div id="edit-mode-banner" class="hidden bg-amber-50 border border-amber-300 text-amber-900 rounded-xl p-3 text-xs flex items-center justify-between">
+                    <div>
+                        <span class="font-bold"><i class="fa-solid fa-pen mr-1"></i>Sedang Mengedit Arsip:</span>
+                        <span id="edit-mode-nomor" class="font-mono font-semibold"></span>
+                    </div>
+                    <button type="button" onclick="resetFormToNew()" class="text-amber-800 underline font-semibold hover:text-amber-950 cursor-pointer">Batal Edit</button>
+                </div>
+
+                <!-- Jenis Surat & Penomoran -->
+                <div class="bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-3.5 space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-emerald-950 mb-1">Jenis Surat Pelayanan</label>
+                        <select id="input-jenis-surat" onchange="handleJenisSuratChange()" class="w-full rounded-xl border border-emerald-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="SKTM">Surat Keterangan Tidak Mampu (SKTM)</option>
+                            <option value="SKD">Surat Keterangan Domisili (SKD)</option>
+                            <option value="SKP">Surat Keterangan Pekerjaan (SKP)</option>
+                            <option value="SKBPM">Surat Keterangan Belum Pernah Menikah (SKBPM)</option>
+                            <option value="SKN">Surat Keterangan Menikah (SKN)</option>
+                            <option value="SKM">Surat Keterangan Kematian (SKM)</option>
+                            <option value="SKPK">Surat Pindah Keluar (SKPK)</option>
+                            <option value="SKU">Surat Keterangan Usaha (SKU)</option>
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label id="label-no-urut" class="block text-xs font-semibold text-emerald-950 mb-1">No. Urut (SKTM)</label>
+                            <input type="text" id="input-no-urut" oninput="updatePreview()" placeholder="001" class="w-full rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-sm font-mono font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-emerald-950 mb-1">Tanggal Pembuatan</label>
+                            <div class="flex gap-1.5">
+                                <input type="date" id="input-tanggal-surat" onchange="updatePreview()" class="w-full rounded-xl border border-emerald-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <button type="button" onclick="setTanggalHariIni()" class="px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-semibold shrink-0 cursor-pointer" title="Sinkronkan ke tanggal hari ini">
+                                    Hari Ini
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-emerald-950 mb-1">Pejabat Penandatangan</label>
+                        <select id="input-penandatangan" onchange="updatePreview()" class="w-full rounded-xl border border-emerald-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="kades">Kepala Desa — Lis Endang Otafia</option>
+                            <option value="sekdes">Sekretaris Desa — Ade Permana (a.n. Kepala Desa)</option>
+                            <option value="kasi_pelayanan">Kasi Pelayanan — Dedy Nur Aditya (a.n. Kepala Desa)</option>
+                            <option value="kasi_pemerintahan">Kasi Pemerintahan — Jurianto (a.n. Kepala Desa)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Data Penduduk / Pemohon -->
+                <div class="space-y-3">
+                    <div id="field-nama-wrapper">
+                        <label id="label-nama-pemohon" class="block text-xs font-semibold text-slate-700 mb-1">1. Nama Lengkap Pemohon</label>
+                        <input type="text" id="input-nama" oninput="updatePreview()" placeholder="Contoh: Rosdiana" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div id="field-ttl-jk-wrapper" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div id="field-ttl-wrapper">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">2. Tempat / Tanggal Lahir</label>
+                            <input type="text" id="input-ttl" oninput="updatePreview()" placeholder="Tanjung Selor, 03-09-1973" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div id="field-jk-wrapper">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">3. Jenis Kelamin</label>
+                            <select id="input-jk" onchange="updatePreview()" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <option value="Laki-laki">Laki-laki</option>
+                                <option value="Perempuan">Perempuan</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div id="field-kk-wrapper">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">4. Nomor KK (16 Digit)</label>
+                            <input type="text" id="input-kk" oninput="updatePreview()" placeholder="6501102309190001" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div id="field-nik-wrapper">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">5. Nomor NIK (16 Digit)</label>
+                            <input type="text" id="input-nik" oninput="updatePreview()" placeholder="6404124309740004" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div id="field-agama-wrapper" class="hidden">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Agama</label>
+                            <select id="input-agama" onchange="updatePreview()" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <option value="Islam">Islam</option>
+                                <option value="Kristen">Kristen</option>
+                                <option value="Katholik">Katholik</option>
+                                <option value="Hindu">Hindu</option>
+                                <option value="Buddha">Buddha</option>
+                                <option value="Konghucu">Konghucu</option>
+                            </select>
+                        </div>
+                        <div id="field-wn-wrapper">
+                            <label id="label-wn" class="block text-xs font-semibold text-slate-700 mb-1">6. Kewarganegaraan</label>
+                            <input type="text" id="input-wn" oninput="updatePreview()" value="Indonesia" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div id="field-pekerjaan-wrapper">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">7. Pekerjaan</label>
+                            <input type="text" id="input-pekerjaan" oninput="updatePreview()" placeholder="Mengurus Rumah Tangga" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label id="label-alamat" class="block text-xs font-semibold text-slate-700 mb-1">8. Alamat Lengkap</label>
+                        <textarea id="input-alamat" rows="2" oninput="updatePreview()" placeholder="JL. Telaga 17 RT. 018 Desa Bunyu Timur" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                    </div>
+
+                    <!-- Khusus SKD (Domisili) -->
+                    <div id="field-domisili-wrapper" class="hidden space-y-3 bg-sky-50/70 border border-sky-200 rounded-xl p-3.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-sky-950 mb-1">Status Pendatang</label>
+                            <select id="input-status-domisili" onchange="updatePreview()" class="w-full rounded-xl border border-sky-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                                <option value="WNI Pendatang">WNI Pendatang</option>
+                                <option value="WNA Pendatang">WNA Pendatang</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-sky-950 mb-1">Alamat Domisili Sekarang (di Desa Bunyu Timur)</label>
+                            <input type="text" id="input-alamat-domisili" oninput="updatePreview()" placeholder="JL. Handasa RT. 006 Desa Bunyu Timur" class="w-full rounded-xl border border-sky-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
+                        </div>
+                    </div>
+
+                    <!-- Khusus SKU (Usaha) -->
+                    <div id="field-usaha-wrapper" class="hidden">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama / Bidang Usaha</label>
+                        <input type="text" id="input-nama-usaha" oninput="updatePreview()" placeholder="Contoh: Warung Sembako / Perikanan Tangkap" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <!-- Khusus SKN (Menikah Model N1) -->
+                    <div id="field-skn-wrapper" class="hidden space-y-3 bg-rose-50/60 border border-rose-200 rounded-xl p-3.5">
+                        <div class="text-xs font-bold text-rose-950 border-b border-rose-200 pb-1.5">Data Tambahan Pernikahan (Model N1)</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">8. Status Perkawinan</label>
+                                <input type="text" id="input-skn-status" oninput="updatePreview()" value="Belum Kawin" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">9. Bin / Binti</label>
+                                <input type="text" id="input-skn-bin" oninput="updatePreview()" placeholder="Nama Ayah Kandung" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">a. Keterangan Pria (Jejaka/Duda)</label>
+                                <input type="text" id="input-skn-ket-pria" oninput="updatePreview()" value="-" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">b. Keterangan Wanita (Perawan/Janda)</label>
+                                <input type="text" id="input-skn-ket-wanita" oninput="updatePreview()" value="-" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            </div>
+                        </div>
+
+                        <div class="text-xs font-bold text-rose-950 border-b border-rose-200 pb-1 pt-1">A. Data Ayah Kandung</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input type="text" id="input-ayah-nama" oninput="updatePreview()" placeholder="Nama Ayah" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            <input type="text" id="input-ayah-ttl" oninput="updatePreview()" placeholder="Tempat, Tgl Lahir Ayah" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            <input type="text" id="input-ayah-wn" oninput="updatePreview()" value="WNI" placeholder="Warga Negara" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            <input type="text" id="input-ayah-agama" oninput="updatePreview()" value="Islam" placeholder="Agama Ayah" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            <input type="text" id="input-ayah-pekerjaan" oninput="updatePreview()" placeholder="Pekerjaan Ayah" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            <input type="text" id="input-ayah-alamat" oninput="updatePreview()" placeholder="Alamat Ayah" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                        </div>
+
+                        <div class="text-xs font-bold text-rose-950 border-b border-rose-200 pb-1 pt-1">Data Ibu Kandung</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input type="text" id="input-ibu-nama" oninput="updatePreview()" placeholder="Nama Ibu" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            <input type="text" id="input-ibu-ttl" oninput="updatePreview()" value="-" placeholder="Tempat, Tgl Lahir Ibu" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            <input type="text" id="input-ibu-wn" oninput="updatePreview()" value="-" placeholder="Warga Negara Ibu" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            <input type="text" id="input-ibu-agama" oninput="updatePreview()" value="-" placeholder="Agama Ibu" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            <input type="text" id="input-ibu-pekerjaan" oninput="updatePreview()" value="-" placeholder="Pekerjaan Ibu" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            <input type="text" id="input-ibu-alamat" oninput="updatePreview()" value="-" placeholder="Alamat Ibu" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                        </div>
+                    </div>
+
+                    <!-- Khusus SKM (Kematian) -->
+                    <div id="field-skm-wrapper" class="hidden space-y-3 bg-slate-100/80 border border-slate-300 rounded-xl p-3.5">
+                        <div class="text-xs font-bold text-slate-800 border-b border-slate-300 pb-1.5">B. Data Peristiwa Kematian</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">1. Hari / Tanggal Meninggal</label>
+                                <input type="text" id="input-skm-hari-tgl" oninput="updatePreview()" placeholder="Jumat, 10-04-2026" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">2. Waktu Meninggal</label>
+                                <input type="text" id="input-skm-waktu" oninput="updatePreview()" placeholder="12:30 Wita" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">3. Tempat Meninggal</label>
+                                <input type="text" id="input-skm-tempat" oninput="updatePreview()" placeholder="Di Rumah" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">4. Sebab Kematian</label>
+                                <input type="text" id="input-skm-sebab" oninput="updatePreview()" placeholder="Sakit" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            </div>
+                        </div>
+
+                        <div class="text-xs font-bold text-slate-800 border-b border-slate-300 pb-1.5 pt-1">C. Data Saksi / Pelapor</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">1. Nama Saksi</label>
+                                <input type="text" id="input-skm-saksi-nama" oninput="updatePreview()" placeholder="Jalaluddin" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">2. NIK Saksi</label>
+                                <input type="text" id="input-skm-saksi-nik" oninput="updatePreview()" placeholder="6404122311640002" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">3. Hubungan Dengan Almarhum</label>
+                                <input type="text" id="input-skm-saksi-hubungan" oninput="updatePreview()" placeholder="Suami / Istri / Anak" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">4. Alamat Saksi</label>
+                                <input type="text" id="input-skm-saksi-alamat" oninput="updatePreview()" placeholder="JL. Handasa 006 Desa Bunyu Timur" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Khusus SKPK (Pindah Keluar) -->
+                    <div id="field-skpk-wrapper" class="hidden space-y-3 bg-amber-50/70 border border-amber-200 rounded-xl p-3.5">
+                        <div class="text-xs font-bold text-amber-950 border-b border-amber-200 pb-1.5">Data Kepindahan Penduduk (Format Resmi SKPWNI / Desa)</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Nama Kepala Keluarga</label>
+                                <input type="text" id="input-skpk-kepala-kk" oninput="updatePreview()" placeholder="Nama Kepala Keluarga" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">NIK Pemohon / Pelapor</label>
+                                <input type="text" id="input-skpk-nik-pemohon" oninput="updatePreview()" placeholder="NIK Pemohon" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Nama Lengkap Pemohon</label>
+                                <input type="text" id="input-skpk-nama-pemohon" oninput="updatePreview()" placeholder="Nama Lengkap Pemohon" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">RT / RW Asal (Bunyu Timur)</label>
+                                <input type="text" id="input-skpk-rt-asal" oninput="updatePreview()" placeholder="RT. 006 / RW. -" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Klasifikasi Pindah</label>
+                                <select id="input-skpk-klasifikasi" onchange="updatePreview()" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                                    <option value="1">1. Dalam Satu Desa / Kelurahan</option>
+                                    <option value="2">2. Antar Desa / Kelurahan</option>
+                                    <option value="3">3. Antar Kecamatan</option>
+                                    <option value="4" selected>4. Antar Kabupaten / Kota</option>
+                                    <option value="5">5. Antar Provinsi</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Alasan Pindah</label>
+                                <select id="input-skpk-alasan" onchange="updatePreview()" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                                    <option value="1">1. Pekerjaan</option>
+                                    <option value="2">2. Pendidikan</option>
+                                    <option value="3">3. Keamanan</option>
+                                    <option value="4">4. Kesehatan</option>
+                                    <option value="5">5. Perumahan</option>
+                                    <option value="6">6. Keluarga</option>
+                                    <option value="7">7. Lainnya</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Jenis Kepindahan</label>
+                                <select id="input-skpk-jenis-pindah" onchange="updatePreview()" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                                    <option value="1">1. Kep. Keluarga</option>
+                                    <option value="2">2. Kep. Keluarga dan Seluruh Angg. Keluarga</option>
+                                    <option value="3">3. Kep. Keluarga dan Sbg. Angg. Keluarga</option>
+                                    <option value="4">4. Angg. Keluarga</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Status KK Bagi Yang Tidak Pindah</label>
+                                <select id="input-skpk-status-kk-tinggal" onchange="updatePreview()" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                                    <option value="1">1. Numpang KK</option>
+                                    <option value="2">2. Membuat KK Baru</option>
+                                    <option value="3">3. Tidak Ada Angg. Keluarga Yang Ditinggal</option>
+                                    <option value="4">4. Nomor KK Tetap</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Status Nomor KK Bagi Yang Pindah</label>
+                                <select id="input-skpk-status-kk" onchange="updatePreview()" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                                    <option value="1">1. Numpang KK</option>
+                                    <option value="2" selected>2. Membuat KK Baru</option>
+                                    <option value="3">3. Nama Kep. Keluarga dan Nomor KK Tetap</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="text-[11px] font-bold text-amber-950 border-b border-amber-200 pb-1 pt-1">Rincian Alamat Tujuan Pindah</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input type="text" id="input-skpk-alamat-tujuan" oninput="updatePreview()" placeholder="Alamat Tujuan (Jalan / Dusun)" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            <input type="text" id="input-skpk-rt-tujuan" oninput="updatePreview()" placeholder="RT / RW Tujuan (Misal: 010 / 002)" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            <input type="text" id="input-skpk-desa-tujuan" oninput="updatePreview()" placeholder="Desa / Kelurahan Tujuan" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            <input type="text" id="input-skpk-kec-tujuan" oninput="updatePreview()" placeholder="Kecamatan Tujuan" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            <input type="text" id="input-skpk-kab-tujuan" oninput="updatePreview()" placeholder="Kabupaten / Kota Tujuan" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            <input type="text" id="input-skpk-prov-tujuan" oninput="updatePreview()" placeholder="Provinsi Tujuan" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                            <input type="text" id="input-skpk-kodepos-tujuan" oninput="updatePreview()" placeholder="Kode Pos Tujuan" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono">
+                            <input type="text" id="input-skpk-telp-tujuan" oninput="updatePreview()" placeholder="No. Telepon / HP" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono">
+                        </div>
+
+                        <!-- Daftar Keluarga Yang Ikut Pindah -->
+                        <div class="pt-1">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="text-[11px] font-bold text-slate-800">Keluarga Yang Pindah:</label>
+                                <button type="button" onclick="tambahAnggotaPindah()" class="text-[11px] bg-amber-600 hover:bg-amber-700 text-white font-semibold px-2.5 py-1 rounded-lg transition cursor-pointer">
+                                    <i class="fa-solid fa-plus mr-1"></i> Tambah Anggota
+                                </button>
+                            </div>
+                            <div id="skpk-anggota-list" class="space-y-2"></div>
+                        </div>
+                    </div>
+
+                    <!-- Keperluan Surat -->
+                    <div id="field-keperluan-wrapper">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Keperluan Surat</label>
+                        <textarea id="input-keperluan" rows="2" oninput="updatePreview()" placeholder="permohonan pembuatan Kartu Indonesia Sehat (KIS) BPJS PBI di Dinas Sosial Kabupaten Bulungan" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                    </div>
+
+                    <!-- Opsi Kolom Camat / Pemohon -->
+                    <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+                        <div>
+                            <div id="label-toggle-kiri-title" class="text-xs font-semibold text-slate-800">Sertakan Kolom "Mengetahui Camat Bunyu"</div>
+                            <div id="label-toggle-kiri-desc" class="text-[11px] text-slate-500">Pejabat desa tetap di sisi kanan jika dinonaktifkan</div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="toggle-camat" onchange="updatePreview()" checked class="sr-only peer">
+                            <div class="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Tombol Aksi Simpan & Cetak -->
+                <div class="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button type="button" onclick="simpanDanSinkronSurat(false)" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 px-4 rounded-xl text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        <span>Simpan ke Agenda</span>
+                    </button>
+                    <button type="button" onclick="simpanDanSinkronSurat(true)" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-print"></i>
+                        <span>Simpan &amp; Cetak F4</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- PANEL KANAN: PRATINJAU KERTAS F4 -->
+            <div class="lg:col-span-7 flex flex-col items-center">
+                <div class="no-print w-full flex items-center justify-between bg-white border border-slate-200 rounded-xl px-4 py-2.5 mb-3 shadow-sm">
+                    <div class="flex items-center gap-2 text-xs text-slate-600">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        <span>Pratinjau Kertas <strong>F4 / Folio (215 × 330 mm)</strong></span>
+                    </div>
+                    <button type="button" onclick="cetakSuratLangsung()" class="text-xs font-semibold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg transition cursor-pointer">
+                        <i class="fa-solid fa-print mr-1"></i> Cetak Pratinjau F4
+                    </button>
+                </div>
+
+                <!-- Wrapper Scroll Horizontal Mobile -->
+                <div class="w-full overflow-x-auto pb-4 flex justify-start lg:justify-center">
+                    <div id="print-area-surat" class="paper-f4 shrink-0">
+
+                        <!-- KOP SURAT RESMI (SKTM, SKD, SKP, SKBPM, SKM, SKPK, SKU) -->
+                        <div id="kop-surat-standar" style="border-bottom: 3.5px double #000; padding-bottom: 8px; margin-bottom: 12px; display: flex; align-items: center; gap: 12px;">
+                            <!-- Lambang Kabupaten Bulungan (Tenguyun) / Logo Kustom -->
+                            <div style="width: 72px; height: 84px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;">
+                                <img id="prev-kop-logo-img" src="" alt="Logo Kop Surat" style="display: none; width: 70px; height: 82px; object-fit: contain;">
+                                <svg id="prev-kop-logo-svg" viewBox="0 0 300 355" style="width: 70px; height: 82px;" xmlns="http://www.w3.org/2000/svg">
+                                    <defs>
+                                        <path id="shield-clip-path" d="M 150,12 C 115,38 72,44 26,38 C 12,145 24,268 150,342 C 276,268 288,145 274,38 C 228,44 185,38 150,12 Z"/>
+                                        <clipPath id="bulungan-shield-clip">
+                                            <use href="#shield-clip-path"/>
+                                        </clipPath>
+                                    </defs>
+                                    <!-- Outline Perisai -->
+                                    <path d="M 150,6 C 113,34 68,40 20,33 C 5,146 18,274 150,349 C 282,274 295,146 280,33 C 232,40 187,34 150,6 Z" fill="#111111"/>
+                                    <use href="#shield-clip-path" fill="#ffffff"/>
+
+                                    <!-- Bagian Dalam Perisai -->
+                                    <g clip-path="url(#bulungan-shield-clip)">
+                                        <!-- Langit / Latar Hijau -->
+                                        <rect x="0" y="0" width="300" height="232" fill="#00a651"/>
+                                        <!-- Laut / Sungai Biru -->
+                                        <rect x="0" y="232" width="300" height="123" fill="#004ea2"/>
+                                        <!-- Gelombang Air Putih -->
+                                        <path d="M 0,232 Q 25,225 50,232 T 100,232 T 150,232 T 200,232 T 250,232 T 300,232 L 300,238 Q 275,245 250,238 T 200,238 T 150,238 T 100,238 T 50,238 T 0,238 Z" fill="#ffffff"/>
+
+                                        <!-- Bintang Kuning di Atas -->
+                                        <polygon points="150,20 155,34 170,34 158,43 162,57 150,48 138,57 142,43 130,34 145,34" fill="#fff200" stroke="#111" stroke-width="1.8"/>
+
+                                        <!-- Tugu Putih di Tengah -->
+                                        <polygon points="150,76 161,94 166,214 134,214 139,94" fill="#ffffff" stroke="#111" stroke-width="2"/>
+
+                                        <!-- Perisai Talawang Merah-Kuning -->
+                                        <polygon points="150,96 173,115 173,178 150,196" fill="#fff200" stroke="#111" stroke-width="2"/>
+                                        <polygon points="150,96 127,115 127,178 150,196" fill="#ed1c24" stroke="#111" stroke-width="2"/>
+
+                                        <!-- Sumpit & Mandau Menyilang -->
+                                        <g stroke="#111" stroke-width="1.8">
+                                            <!-- Sumpit -->
+                                            <line x1="103" y1="104" x2="205" y2="195" stroke="#fff200" stroke-width="6"/>
+                                            <line x1="103" y1="104" x2="205" y2="195" stroke="#111" stroke-width="1.5"/>
+                                            <polygon points="94,96 108,101 101,109" fill="#d1d3d4"/>
+                                            <!-- Mandau -->
+                                            <path d="M 104,193 L 198,102 L 207,104 L 112,199 Z" fill="#e6e7e8"/>
+                                            <path d="M 94,205 L 106,191 L 114,199 L 100,211 Z" fill="#d4af37"/>
+                                        </g>
+
+                                        <!-- Kapas Kiri (7 Kuntum) -->
+                                        <g stroke="#111" stroke-width="1.6">
+                                            <path d="M 85,208 Q 68,165 78,118" fill="none" stroke="#1b5e20" stroke-width="3.5"/>
+                                            <circle cx="77" cy="116" r="8" fill="#ffffff"/>
+                                            <circle cx="64" cy="134" r="8" fill="#ffffff"/>
+                                            <circle cx="90" cy="136" r="8" fill="#ffffff"/>
+                                            <circle cx="62" cy="158" r="8" fill="#ffffff"/>
+                                            <circle cx="88" cy="160" r="8" fill="#ffffff"/>
+                                            <circle cx="66" cy="182" r="8" fill="#ffffff"/>
+                                            <circle cx="88" cy="184" r="8" fill="#ffffff"/>
+                                        </g>
+
+                                        <!-- Padi Kanan -->
+                                        <g fill="#fff200" stroke="#111" stroke-width="1.5">
+                                            <path d="M 215,208 Q 232,165 222,118" fill="none" stroke="#fff200" stroke-width="3.2"/>
+                                            <ellipse cx="222" cy="114" rx="4.5" ry="9" transform="rotate(-10 222 114)"/>
+                                            <ellipse cx="211" cy="128" rx="4.5" ry="9" transform="rotate(-35 211 128)"/>
+                                            <ellipse cx="233" cy="130" rx="4.5" ry="9" transform="rotate(25 233 130)"/>
+                                            <ellipse cx="210" cy="146" rx="4.5" ry="9" transform="rotate(-35 210 146)"/>
+                                            <ellipse cx="234" cy="148" rx="4.5" ry="9" transform="rotate(25 234 148)"/>
+                                            <ellipse cx="211" cy="164" rx="4.5" ry="9" transform="rotate(-35 211 164)"/>
+                                            <ellipse cx="233" cy="166" rx="4.5" ry="9" transform="rotate(25 233 166)"/>
+                                            <ellipse cx="213" cy="182" rx="4.5" ry="9" transform="rotate(-35 213 182)"/>
+                                            <ellipse cx="231" cy="184" rx="4.5" ry="9" transform="rotate(25 231 184)"/>
+                                        </g>
+
+                                        <!-- Burung Enggang Kiri & Kanan -->
+                                        <g stroke="#111" stroke-width="1.8">
+                                            <!-- Enggang Kiri -->
+                                            <path d="M 32,115 C 32,96 54,94 64,104 L 98,98 C 84,109 68,113 60,115 C 58,132 42,135 32,126 Z" fill="#1a1a1a"/>
+                                            <path d="M 62,102 L 98,98 C 84,108 68,112 60,113 Z" fill="#fff200"/>
+                                            <path d="M 52,97 C 52,87 64,87 66,97 Z" fill="#f472b6"/>
+                                            <!-- Enggang Kanan -->
+                                            <path d="M 268,115 C 268,96 246,94 236,104 L 202,98 C 216,109 232,113 240,115 C 242,132 258,135 268,126 Z" fill="#1a1a1a"/>
+                                            <path d="M 238,102 L 202,98 C 216,108 232,112 240,113 Z" fill="#fff200"/>
+                                            <path d="M 248,97 C 248,87 236,87 234,97 Z" fill="#f472b6"/>
+                                        </g>
+
+                                        <!-- Perahu / Gunung Hitam-Oranye di Tengah Air -->
+                                        <path d="M 112,216 L 150,202 L 188,216 Z" fill="#f7941d" stroke="#111" stroke-width="1.8"/>
+                                        <path d="M 106,216 Q 150,210 194,216 C 186,244 166,254 150,256 C 134,254 114,244 106,216 Z" fill="#1a1a1a" stroke="#111" stroke-width="1.8"/>
+
+                                        <!-- Dua Pasang Sayap Putih di Laut -->
+                                        <path d="M 150,282 C 134,264 116,258 104,256 C 114,270 132,278 150,286 C 168,278 186,270 196,256 C 184,258 166,264 150,282 Z" fill="#ffffff" stroke="#111" stroke-width="1.6"/>
+                                        <path d="M 150,295 C 136,280 120,275 110,274 C 118,285 134,292 150,299 C 166,292 182,285 190,274 C 180,275 164,280 150,295 Z" fill="#ffffff" stroke="#111" stroke-width="1.6"/>
+
+                                        <!-- Pita Bawah TENGUYUN -->
+                                        <path d="M 88,295 Q 150,315 212,295 L 222,312 Q 150,335 78,312 Z" fill="#ffffff" stroke="#111" stroke-width="1.8"/>
+                                        <text x="150" y="317" font-family="Arial, sans-serif" font-size="13.5" font-weight="bold" fill="#111" text-anchor="middle" letter-spacing="1.5">TENGUYUN</text>
+                                    </g>
+
+                                    <!-- Pita Atas KABUPATEN BULUNGAN (Melengkung di Atas Perisai) -->
+                                    <path d="M 46,72 Q 150,42 254,72 L 246,92 Q 150,64 54,92 Z" fill="#ffffff" stroke="#111" stroke-width="2"/>
+                                    <path id="bulungan-arc-text" d="M 56,81 Q 150,54 244,81" fill="none"/>
+                                    <text font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#111" letter-spacing="0.8">
+                                        <textPath href="#bulungan-arc-text" startOffset="50%" text-anchor="middle">KABUPATEN BULUNGAN</textPath>
+                                    </text>
+                                </svg>
+                            </div>
+
+                            <!-- Teks Kop Pemerintah Desa -->
+                            <div style="flex: 1; text-align: center; line-height: 1.22;">
+                                <div id="prev-kop-kabupaten" style="font-size: 14pt; font-weight: bold; letter-spacing: 0.4px;">PEMERINTAH KABUPATEN BULUNGAN</div>
+                                <div id="prev-kop-kecamatan" style="font-size: 13.5pt; font-weight: bold; letter-spacing: 0.4px;">KECAMATAN BUNYU</div>
+                                <div id="prev-kop-desa" style="font-size: 16pt; font-weight: bold; letter-spacing: 0.8px;">DESA BUNYU TIMUR</div>
+                                <div id="prev-kop-alamat" style="font-size: 10pt; font-style: italic; margin-top: 2px;">Jalan Serdang, RT. 012, Desa Bunyu Timur, Kecamatan Bunyu Kode Pos 77281</div>
+                            </div>
+                        </div>
+
+                        <!-- KOP KHUSUS MODEL N1 (SKN - SURAT KETERANGAN MENIKAH) -->
+                        <div id="kop-surat-skn" style="display: none; margin-bottom: 10px; font-size: 11pt;">
+                            <table style="border-collapse: collapse;">
+                                <tr>
+                                    <td style="width: 175px; padding: 1px 0;">Kantor Desa/Kelurahan</td>
+                                    <td style="width: 14px;">:</td>
+                                    <td style="font-weight: bold;">BUNYU TIMUR</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 1px 0;">Kecamatan</td>
+                                    <td>:</td>
+                                    <td style="font-weight: bold;">B U N Y U</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 1px 0;">Kabupaten/Kota</td>
+                                    <td>:</td>
+                                    <td style="font-weight: bold;">BULUNGAN</td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <!-- JUDUL & NOMOR SURAT -->
+                        <div style="text-align: center; margin-bottom: 10px;">
+                            <div id="prev-judul-surat" style="font-size: 13pt; font-weight: bold; text-decoration: underline; letter-spacing: 0.5px;">SURAT KETERANGAN TIDAK MAMPU</div>
+                            <div id="prev-nomor-surat" style="font-size: 11.5pt; margin-top: 2px;">Nomor : &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/65.01.10.2003/SKTM/XII/2026</div>
+                        </div>
+
+                        <!-- ISI SURAT DINAMIS -->
+                        <div id="prev-isi-surat-body" style="font-size: 11.5pt;"></div>
+
+                        <!-- BLOK TANDA TANGAN (CAMAT/PEMOHON DI KIRI OPSIONAL, PEJABAT DESA TETAP DI KANAN) -->
+                        <div style="margin-top: 44px; display: flex; justify-content: space-between; align-items: flex-start; font-size: 11.5pt;">
+                            <!-- Kolom Kiri: Mengetahui Camat atau Pemohon (Khusus Surat Pindah) -->
+                            <div id="prev-ttd-camat-col" style="width: 44%; text-align: center; padding-top: 18px;">
+                                <div id="prev-ttd-kiri-atas">Mengetahui,</div>
+                                <div id="prev-ttd-kiri-jabatan" style="font-weight: bold;">CAMAT BUNYU</div>
+                                <div style="height: 82px;"></div>
+                                <div id="prev-ttd-kiri-nama" style="font-weight: bold;">.............................................</div>
+                            </div>
+
+                            <!-- Kolom Kanan: Pejabat Penandatangan Desa (Selalu Rata Kanan) -->
+                            <div style="width: 50%; margin-left: auto; text-align: center;">
+                                <div id="prev-tempat-tanggal">Bunyu, 29 Desember 2026</div>
+                                <div id="prev-ttd-jabatan-block" style="font-weight: bold;">KEPALA DESA,</div>
+                                <div style="height: 82px;"></div>
+                                <div id="prev-ttd-nama" style="font-weight: bold; text-decoration: underline;">LIS ENDANG OTAFIA</div>
+                                <div id="prev-ttd-nip" style="font-size: 10.5pt;"></div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- TAB 2: BUKU PENCATATAN / AGENDA SURAT KELUAR                    -->
+        <!-- =============================================================== -->
+        <section id="tab-buku-agenda" class="hidden space-y-4">
+            <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800">Buku Pencatatan Surat Pelayanan Desa</h2>
+                        <p class="text-xs text-slate-500">Nomor urut dibedakan otomatis per jenis surat dan tersinkron ke Cloud &amp; penyimpanan lokal.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="unduhBackupJSON()" class="bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer">
+                            <i class="fa-solid fa-download mr-1.5"></i>Backup (.JSON)
+                        </button>
+                        <button type="button" onclick="triggerRestoreJSON()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer">
+                            <i class="fa-solid fa-upload mr-1.5"></i>Restore (.JSON)
+                        </button>
+                        <button type="button" onclick="eksporCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer">
+                            <i class="fa-solid fa-file-excel mr-1.5"></i>Ekspor CSV / Excel
+                        </button>
+                        <button type="button" onclick="cetakBukuRegister()" class="bg-amber-500 hover:bg-amber-600 text-emerald-950 text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer">
+                            <i class="fa-solid fa-print mr-1.5"></i>Cetak Buku Agenda
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filter & Pencarian -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 mb-4">
+                    <div class="sm:col-span-6 relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-xs"></i>
+                        <input type="text" id="search-agenda" oninput="renderTabelAgenda()" placeholder="Cari nomor surat, nama pemohon, NIK, atau keperluan..." class="w-full pl-9 pr-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div class="sm:col-span-3">
+                        <select id="filter-jenis" onchange="renderTabelAgenda()" class="w-full py-2 px-3 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="ALL">Semua Jenis Surat</option>
+                            <option value="SKTM">SKTM (Tidak Mampu)</option>
+                            <option value="SKD">SKD (Domisili)</option>
+                            <option value="SKP">SKP (Pekerjaan)</option>
+                            <option value="SKBPM">SKBPM (Belum Pernah Menikah)</option>
+                            <option value="SKN">SKN (Menikah)</option>
+                            <option value="SKM">SKM (Kematian)</option>
+                            <option value="SKPK">SKPK (Surat Pindah Keluar)</option>
+                            <option value="SKU">SKU (Usaha)</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-3 flex items-center justify-end text-xs text-slate-500">
+                        Total Tercatat: <strong id="agenda-count-info" class="ml-1 text-slate-800">0 surat</strong>
+                    </div>
+                </div>
+
+                <!-- Tabel Buku Agenda -->
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold">
+                                <th class="py-3 px-3.5">No. Urut / Jenis</th>
+                                <th class="py-3 px-3.5">Nomor Surat Lengkap</th>
+                                <th class="py-3 px-3.5">Tanggal</th>
+                                <th class="py-3 px-3.5">Nama Pemohon / Subjek</th>
+                                <th class="py-3 px-3.5">NIK</th>
+                                <th class="py-3 px-3.5">Keperluan / Keterangan</th>
+                                <th class="py-3 px-3.5">Penandatangan</th>
+                                <th class="py-3 px-3.5 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-agenda" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Area Cetak Buku Register -->
+            <div id="print-area-register" class="hidden bg-white">
+                <div style="text-align: center; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 14px;">
+                    <div style="font-size: 13pt; font-weight: bold;">PEMERINTAH KABUPATEN BULUNGAN — KECAMATAN BUNYU</div>
+                    <div style="font-size: 14pt; font-weight: bold;">BUKU REGISTER PELAYANAN SURAT DESA BUNYU TIMUR</div>
+                    <div id="register-print-subtitle" style="font-size: 10pt; margin-top: 2px;">Dicetak pada: -</div>
+                </div>
+                <table style="width: 100%; border-collapse: collapse; font-size: 9.5pt;">
+                    <thead>
+                        <tr style="background: #f1f5f9;">
+                            <th style="border: 1px solid #000; padding: 5px; text-align: center;">No</th>
+                            <th style="border: 1px solid #000; padding: 5px; text-align: left;">Nomor Surat</th>
+                            <th style="border: 1px solid #000; padding: 5px; text-align: left;">Tanggal</th>
+                            <th style="border: 1px solid #000; padding: 5px; text-align: left;">Nama Lengkap</th>
+                            <th style="border: 1px solid #000; padding: 5px; text-align: left;">NIK</th>
+                            <th style="border: 1px solid #000; padding: 5px; text-align: left;">Keperluan / Keterangan</th>
+                            <th style="border: 1px solid #000; padding: 5px; text-align: left;">Penandatangan</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-register-print"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- TAB 3: PENGATURAN DESA & SINKRONISASI                           -->
+        <!-- =============================================================== -->
+        <section id="tab-pengaturan" class="no-print hidden max-w-4xl mx-auto space-y-5">
+
+            <!-- Pengaturan Kop & Pejabat -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+                <div class="border-b border-slate-100 pb-3">
+                    <h2 class="text-lg font-bold text-slate-800">Pengaturan Kop Surat &amp; Pejabat Penandatangan</h2>
+                    <p class="text-xs text-slate-500">Perubahan akan otomatis diterapkan pada seluruh pratinjau dan cetakan surat.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Kode Wilayah Desa</label>
+                        <input type="text" id="set-kode-desa" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Kabupaten</label>
+                        <input type="text" id="set-kabupaten" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Kecamatan</label>
+                        <input type="text" id="set-kecamatan" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Desa</label>
+                        <input type="text" id="set-desa" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat Kantor Desa (Kop Surat)</label>
+                        <input type="text" id="set-alamat-desa" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                    </div>
+
+                    <!-- Pengaturan Logo Kop Surat -->
+                    <div class="sm:col-span-2 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <div class="text-xs font-bold text-slate-800">Logo Kop Surat</div>
+                                <div class="text-[11px] text-slate-500">Gunakan lambang Kabupaten Bulungan bawaan atau unggah file gambar logo (PNG/JPG/SVG) dari perangkat Anda.</div>
+                            </div>
+                            <span id="set-logo-status-badge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">Logo Bawaan (Kab. Bulungan)</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div class="w-14 h-16 rounded-lg border border-slate-300 bg-white flex items-center justify-center p-1 overflow-hidden shrink-0">
+                                <img id="set-logo-preview-img" src="" alt="Preview Logo" class="hidden w-full h-full object-contain">
+                                <span id="set-logo-preview-default" class="text-[10px] text-center text-slate-500 font-semibold leading-tight">Logo<br>Default</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <input type="file" id="set-logo-file-input" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden" onchange="handleLogoUpload(event)">
+                                <button type="button" onclick="triggerLogoUpload()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer">
+                                    <i class="fa-solid fa-image mr-1.5"></i>Unggah Logo Kop Surat
+                                </button>
+                                <button type="button" onclick="resetLogoDefault()" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer">
+                                    <i class="fa-solid fa-rotate-left mr-1.5"></i>Gunakan Logo Bawaan
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-100 pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Kepala Desa</label>
+                        <input type="text" id="set-kades-nama" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">NIP Kepala Desa (Opsional)</label>
+                        <input type="text" id="set-kades-nip" placeholder="Kosongkan jika bukan PNS" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Sekretaris Desa</label>
+                        <input type="text" id="set-sekdes-nama" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Kasi Pelayanan</label>
+                        <input type="text" id="set-kasipel-nama" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Kasi Pemerintahan</label>
+                        <input type="text" id="set-kasipem-nama" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                    </div>
+                </div>
+
+                <div class="pt-2 flex justify-end">
+                    <button type="button" onclick="simpanPengaturan()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-5 py-2.5 rounded-xl text-sm shadow-sm transition cursor-pointer">
+                        <i class="fa-solid fa-check mr-1.5"></i>Simpan Pengaturan Desa
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sinkronisasi Online & Backup Antar Komputer -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+                <div class="border-b border-slate-100 pb-3">
+                    <h2 class="text-lg font-bold text-slate-800">Sinkronisasi Online &amp; Transfer Data Antar-Komputer</h2>
+                    <p class="text-xs text-slate-500">Gunakan Kode Sinkronisasi yang sama di semua perangkat kantor desa agar nomor surat tidak bertabrakan.</p>
+                </div>
+
+                <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 space-y-2.5">
+                    <label class="block text-xs font-bold text-emerald-950">Kode Sinkronisasi Bersama Perangkat Desa</label>
+                    <div class="flex flex-wrap gap-2">
+                        <input type="text" id="input-cloud-sync-code" class="flex-1 min-w-[200px] rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-sm font-mono font-semibold text-slate-800">
+                        <button type="button" onclick="terapkanKodeSyncCloud()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-4 py-2 rounded-xl transition cursor-pointer">
+                            <i class="fa-solid fa-arrows-rotate mr-1"></i>Hubungkan Kode
+                        </button>
+                        <button type="button" onclick="salinKodeSyncCloud()" class="bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer">
+                            <i class="fa-solid fa-copy mr-1"></i>Salin Kode
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <div class="text-xs text-slate-600">
+                        Cadangkan atau pindahkan seluruh database buku agenda secara manual lewat file JSON:
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="unduhBackupJSON()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-xl transition cursor-pointer">
+                            <i class="fa-solid fa-download mr-1.5"></i>Unduh Backup (.JSON)
+                        </button>
+                        <button type="button" onclick="triggerRestoreJSON()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-4 py-2 rounded-xl transition cursor-pointer">
+                            <i class="fa-solid fa-upload mr-1.5"></i>Restore dari File (.JSON)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Input File Tersembunyi untuk Restore JSON -->
+    <input type="file" id="restore-file-input" accept=".json,application/json" class="hidden" onchange="handleRestoreFileSelected(event)">
+
+    <!-- MODAL RESTORE BACKUP JSON -->
+    <div id="modal-restore" class="no-print fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+            <div class="flex items-center gap-3 text-indigo-700">
+                <div class="w-10 h-10 rounded-xl bg-indigo-100 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-database"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-slate-800 text-base">Pulihkan Data Backup (.JSON)</h3>
+                    <p id="restore-summary-text" class="text-xs text-slate-500">Ditemukan 0 data surat dalam file cadangan.</p>
+                </div>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+                Pilih metode pemulihan data ke komputer ini:
+            </p>
+            <div class="space-y-2">
+                <button type="button" onclick="eksekusiRestoreJSON('merge')" class="w-full text-left p-3 rounded-xl border border-emerald-300 bg-emerald-50/70 hover:bg-emerald-100 transition cursor-pointer">
+                    <div class="text-xs font-bold text-emerald-950"><i class="fa-solid fa-code-merge mr-1.5"></i>1. Gabungkan Data (Merge) — Direkomendasikan</div>
+                    <div class="text-[11px] text-emerald-800 mt-0.5">Menambahkan surat baru dari file backup tanpa menghapus arsip yang sudah ada di komputer ini.</div>
+                </button>
+                <button type="button" onclick="eksekusiRestoreJSON('replace')" class="w-full text-left p-3 rounded-xl border border-amber-300 bg-amber-50/70 hover:bg-amber-100 transition cursor-pointer">
+                    <div class="text-xs font-bold text-amber-950"><i class="fa-solid fa-rotate mr-1.5"></i>2. Timpa Semua Data (Replace)</div>
+                    <div class="text-[11px] text-amber-800 mt-0.5">Mengganti seluruh isi Buku Pencatatan di komputer ini agar sama persis dengan file backup.</div>
+                </button>
+            </div>
+            <div class="flex justify-end pt-2">
+                <button type="button" onclick="closeRestoreModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Batal</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL KONFIRMASI HAPUS -->
+    <div id="modal-confirm" class="no-print fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+            <h3 id="confirm-title" class="font-bold text-slate-800 text-base">Konfirmasi Hapus</h3>
+            <p id="confirm-message" class="text-xs text-slate-600 leading-relaxed">Apakah Anda yakin ingin menghapus arsip surat ini?</p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Batal</button>
+                <button type="button" id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFIKASI -->
+    <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+
+    <!-- =================================================================== -->
+    <!-- SCRIPT UTAMA APLIKASI (LOKAL + SINKRONISASI CLOUD FIREBASE)          -->
+    <!-- =================================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =========================================================================
+        // 1. KONSTANTA & DATA DEFAULT
+        // =========================================================================
+        const STORAGE_KEY_SETTINGS = 'sipadesa_bunyu_timur_settings_v2';
+        const STORAGE_KEY_AGENDA = 'sipadesa_bunyu_timur_agenda_v2';
+        const STORAGE_KEY_SYNC_CODE = 'sipadesa_bunyu_timur_sync_code_v1';
+
+        const DEFAULT_SETTINGS = {
+            kodeDesa: '65.01.10.2003',
+            kabupaten: 'PEMERINTAH KABUPATEN BULUNGAN',
+            kecamatan: 'KECAMATAN BUNYU',
+            desa: 'DESA BUNYU TIMUR',
+            alamatDesa: 'Jalan Serdang, RT. 012, Desa Bunyu Timur, Kecamatan Bunyu Kode Pos 77281',
+            kadesNama: 'Lis Endang Otafia',
+            kadesNip: '',
+            sekdesNama: 'Ade Permana',
+            kasipelNama: 'Dedy Nur Aditya',
+            kasipemNama: 'Jurianto',
+            customLogoDataUrl: ''
+        };
+
+        const JENIS_SURAT_META = {
+            SKTM: {
+                judul: 'SURAT KETERANGAN TIDAK MAMPU',
+                kode: 'SKTM',
+                defaultKeperluan: 'permohonan pembuatan Kartu Indonesia Sehat (KIS) BPJS PBI di Dinas Sosial Kabupaten Bulungan'
+            },
+            SKD: {
+                judul: 'SURAT KETERANGAN DOMISILI',
+                kode: 'SKD',
+                defaultKeperluan: 'Untuk Administrasi Pekerjaan'
+            },
+            SKP: {
+                judul: 'SURAT KETERANGAN PEKERJAAN',
+                kode: 'SKP',
+                defaultKeperluan: 'Perubahan data Kartu Keluarga yang bersangkutan di Dinas Kependudukan dan Pencatatan Sipil'
+            },
+            SKBPM: {
+                judul: 'SURAT KETERANGAN BELUM PERNAH MENIKAH',
+                kode: 'SKBPM',
+                defaultKeperluan: 'Melengkapi Administrasi Nikah'
+            },
+            SKN: {
+                judul: 'SURAT KETERANGAN MENIKAH',
+                kode: 'SKN',
+                defaultKeperluan: 'Persyaratan Administrasi Pernikahan (Model N1)'
+            },
+            SKM: {
+                judul: 'SURAT KETERANGAN KEMATIAN',
+                kode: 'SKM',
+                defaultKeperluan: 'Pengurusan Akta Kematian dan Administrasi Kependudukan'
+            },
+            SKPK: {
+                judul: 'SURAT PINDAH KELUAR',
+                kode: 'SKPK',
+                defaultKeperluan: 'Pengurusan Surat Keterangan Pindah WNI (SKPWNI) di Disdukcapil'
+            },
+            SKU: {
+                judul: 'SURAT KETERANGAN USAHA',
+                kode: 'SKU',
+                defaultKeperluan: 'kelengkapan administrasi pengajuan kredit usaha / perbankan'
+            }
+        };
+
+        function getTodayISODate() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        // State Utama Aplikasi
+        let settings = { ...DEFAULT_SETTINGS };
+        let agendaList = [];
+        let editingRecordId = null;
+        let pendingRestorePayload = null;
+        let skpkAnggotaItems = [];
+
+        // State Cloud Firestore
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let unsubscribeAgendaSnapshot = null;
+        let cloudSyncCode = localStorage.getItem(STORAGE_KEY_SYNC_CODE) || 'bunyu-timur-6501102003';
+
+        // =========================================================================
+        // 2. UTILITAS FORMAT TANGGAL, ROMAWI & PENOMORAN PER JENIS SURAT
+        // =========================================================================
+        const BULAN_INDO = [
+            'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+            'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+        ];
+
+        const BULAN_ROMAWI = [
+            'I', 'II', 'III', 'IV', 'V', 'VI',
+            'VII', 'VIII', 'IX', 'X', 'XI', 'XII'
+        ];
+
+        function parseDateParts(isoDateStr) {
+            const fallback = new Date();
+            if (!isoDateStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoDateStr)) {
+                const mIdx = fallback.getMonth();
+                return {
+                    dayStr: String(fallback.getDate()).padStart(2, '0'),
+                    monthName: BULAN_INDO[mIdx],
+                    romanMonth: BULAN_ROMAWI[mIdx],
+                    year: fallback.getFullYear()
+                };
+            }
+            const [y, m, d] = isoDateStr.split('-').map(Number);
+            const mIdx = Math.max(0, Math.min(11, m - 1));
+            return {
+                dayStr: String(d).padStart(2, '0'),
+                monthName: BULAN_INDO[mIdx],
+                romanMonth: BULAN_ROMAWI[mIdx],
+                year: y
+            };
+        }
+
+        function formatTanggalIndo(isoDateStr) {
+            const p = parseDateParts(isoDateStr);
+            return `${p.dayStr} ${p.monthName} ${p.year}`;
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // Hitung nomor urut berikutnya khusus berdasarkan jenis surat
+        function getNextNoUrutByJenis(jenisSurat) {
+            const targetJenis = jenisSurat || 'SKTM';
+            const sameTypeRecords = agendaList.filter(item => (item.jenisSurat || 'SKTM') === targetJenis);
+            if (sameTypeRecords.length === 0) return '001';
+
+            let maxNum = 0;
+            sameTypeRecords.forEach(item => {
+                const parsed = parseInt(String(item.noUrut || '').replace(/\D/g, ''), 10);
+                if (!isNaN(parsed) && parsed > maxNum) {
+                    maxNum = parsed;
+                }
+            });
+            return String(maxNum + 1).padStart(3, '0');
+        }
+
+        function getSignatoryDetails(role) {
+            const desaUpper = (settings.desa || 'DESA BUNYU TIMUR').toUpperCase();
+            if (role === 'sekdes') {
+                const nama = settings.sekdesNama || 'Ade Permana';
+                return {
+                    isAtasNama: true,
+                    nama,
+                    jabatanSurat: `Sekretaris ${settings.desa || 'Desa Bunyu Timur'}`,
+                    jabatanTtdAtas: 'KEPALA DESA,',
+                    jabatanTtdBawah: 'SEKRETARIS DESA',
+                    namaUpper: nama.toUpperCase(),
+                    nip: ''
+                };
+            }
+            if (role === 'kasi_pelayanan') {
+                const nama = settings.kasipelNama || 'Dedy Nur Aditya';
+                return {
+                    isAtasNama: true,
+                    nama,
+                    jabatanSurat: `Kasi Pelayanan ${settings.desa || 'Desa Bunyu Timur'}`,
+                    jabatanTtdAtas: 'KEPALA DESA,',
+                    jabatanTtdBawah: 'KASI PELAYANAN',
+                    namaUpper: nama.toUpperCase(),
+                    nip: ''
+                };
+            }
+            if (role === 'kasi_pemerintahan') {
+                const nama = settings.kasipemNama || 'Jurianto';
+                return {
+                    isAtasNama: true,
+                    nama,
+                    jabatanSurat: `Kasi Pemerintahan ${settings.desa || 'Desa Bunyu Timur'}`,
+                    jabatanTtdAtas: 'KEPALA DESA,',
+                    jabatanTtdBawah: 'KASI PEMERINTAHAN',
+                    namaUpper: nama.toUpperCase(),
+                    nip: ''
+                };
+            }
+            const nama = settings.kadesNama || 'Lis Endang Otafia';
+            return {
+                isAtasNama: false,
+                nama,
+                jabatanSurat: `Kepala ${settings.desa || 'Desa Bunyu Timur'}`,
+                jabatanTtdAtas: 'KEPALA DESA,',
+                jabatanTtdBawah: '',
+                namaUpper: nama.toUpperCase(),
+                nip: settings.kadesNip || ''
+            };
+        }
+
+        // =========================================================================
+        // 3. PENYIMPANAN LOKAL & SINKRONISASI CLOUD FIREBASE
+        // =========================================================================
+        function loadLocalData() {
+            try {
+                const savedSettings = localStorage.getItem(STORAGE_KEY_SETTINGS);
+                if (savedSettings) {
+                    settings = { ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) };
+                }
+            } catch (e) {
+                console.warn('Gagal memuat pengaturan lokal:', e);
+            }
+
+            try {
+                const savedAgenda = localStorage.getItem(STORAGE_KEY_AGENDA);
+                if (savedAgenda) {
+                    const parsed = JSON.parse(savedAgenda);
+                    if (Array.isArray(parsed)) {
+                        agendaList = parsed;
+                    }
+                }
+            } catch (e) {
+                console.warn('Gagal memuat agenda lokal:', e);
+            }
+        }
+
+        function saveLocalAgenda() {
+            try {
+                localStorage.setItem(STORAGE_KEY_AGENDA, JSON.stringify(agendaList));
+            } catch (e) {
+                console.warn('Gagal menyimpan agenda lokal:', e);
+            }
+        }
+
+        function updateCloudStatusUI(state, text) {
+            const dot = document.getElementById('cloud-status-dot');
+            const label = document.getElementById('cloud-status-text');
+            if (!dot || !label) return;
+
+            label.textContent = text;
+            dot.className = 'w-2 h-2 rounded-full';
+            if (state === 'online') {
+                dot.classList.add('bg-emerald-400');
+            } else if (state === 'connecting') {
+                dot.classList.add('bg-amber-400', 'animate-pulse');
+            } else {
+                dot.classList.add('bg-slate-400');
+            }
+        }
+
+        async function initCloudSync() {
+            try {
+                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                    updateCloudStatusUI('offline', 'Mode Lokal (Offline)');
+                    return;
+                }
+
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                updateCloudStatusUI('connecting', 'Menghubungkan Cloud...');
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+
+                if (currentUser) {
+                    subscribeCloudAgenda();
+                } else {
+                    updateCloudStatusUI('offline', 'Mode Lokal');
+                }
+            } catch (err) {
+                console.warn('Sinkronisasi Cloud tidak aktif:', err);
+                updateCloudStatusUI('offline', 'Mode Lokal');
+            }
+        }
+
+        function subscribeCloudAgenda() {
+            if (!db || !currentUser) return;
+            if (unsubscribeAgendaSnapshot) {
+                unsubscribeAgendaSnapshot();
+            }
+
+            const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+            const cleanCode = (cloudSyncCode || 'bunyu-timur-6501102003').replace(/[^a-zA-Z0-9_-]/g, '_');
+            const colRef = collection(db, 'artifacts', appId, 'public', 'data', `agenda_${cleanCode}`);
+
+            unsubscribeAgendaSnapshot = onSnapshot(colRef, (snapshot) => {
+                const cloudMap = new Map();
+                agendaList.forEach(item => cloudMap.set(item.id, item));
+
+                snapshot.forEach(docSnap => {
+                    const data = docSnap.data();
+                    if (data && data.id) {
+                        cloudMap.set(data.id, data);
+                    }
+                });
+
+                agendaList = Array.from(cloudMap.values()).sort((a, b) => {
+                    return (b.updatedAt || '').localeCompare(a.updatedAt || '');
+                });
+
+                saveLocalAgenda();
+                renderTabelAgenda();
+
+                if (!editingRecordId) {
+                    const jenisAktif = document.getElementById('input-jenis-surat').value;
+                    document.getElementById('input-no-urut').value = getNextNoUrutByJenis(jenisAktif);
+                    updatePreview();
+                }
+
+                updateCloudStatusUI('online', 'Tersinkron Online');
+            }, (error) => {
+                console.warn('Gagal mendengarkan snapshot Cloud:', error);
+                updateCloudStatusUI('offline', 'Mode Lokal');
+            });
+        }
+
+        async function pushRecordToCloud(record) {
+            if (!db || !currentUser) return;
+            try {
+                const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+                const cleanCode = (cloudSyncCode || 'bunyu-timur-6501102003').replace(/[^a-zA-Z0-9_-]/g, '_');
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', `agenda_${cleanCode}`, record.id);
+                await setDoc(docRef, record);
+            } catch (err) {
+                console.warn('Gagal unggah ke Cloud:', err);
+            }
+        }
+
+        async function deleteRecordFromCloud(recordId) {
+            if (!db || !currentUser) return;
+            try {
+                const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+                const cleanCode = (cloudSyncCode || 'bunyu-timur-6501102003').replace(/[^a-zA-Z0-9_-]/g, '_');
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', `agenda_${cleanCode}`, recordId);
+                await deleteDoc(docRef);
+            } catch (err) {
+                console.warn('Gagal hapus dari Cloud:', err);
+            }
+        }
+
+        function terapkanKodeSyncCloud() {
+            const val = document.getElementById('input-cloud-sync-code').value.trim();
+            if (!val) {
+                showToast('Masukkan kode sinkronisasi terlebih dahulu.', 'error');
+                return;
+            }
+            cloudSyncCode = val;
+            localStorage.setItem(STORAGE_KEY_SYNC_CODE, cloudSyncCode);
+            subscribeCloudAgenda();
+            showToast(`Kode sinkronisasi "${cloudSyncCode}" diterapkan.`, 'success');
+        }
+
+        function salinKodeSyncCloud() {
+            const input = document.getElementById('input-cloud-sync-code');
+            input.select();
+            document.execCommand('copy');
+            showToast('Kode sinkronisasi disalin ke clipboard.', 'success');
+        }
+
+        // =========================================================================
+        // 4. LOGIKA FORMULIR & PRATINJAU SURAT (F4)
+        // =========================================================================
+        function setTanggalHariIni() {
+            document.getElementById('input-tanggal-surat').value = getTodayISODate();
+            updatePreview();
+        }
+
+        function handleJenisSuratChange() {
+            const jenis = document.getElementById('input-jenis-surat').value;
+            if (!editingRecordId) {
+                document.getElementById('input-no-urut').value = getNextNoUrutByJenis(jenis);
+            }
+            syncFormVisibilityByJenis(jenis, false);
+            updatePreview();
+        }
+
+        function syncFormVisibilityByJenis(jenis, preserveKeperluan = false) {
+            const labelNoUrut = document.getElementById('label-no-urut');
+            if (labelNoUrut) labelNoUrut.textContent = `No. Urut (${jenis})`;
+
+            const fieldNama = document.getElementById('field-nama-wrapper');
+            const labelNamaPemohon = document.getElementById('label-nama-pemohon');
+            const fieldTtl = document.getElementById('field-ttl-wrapper');
+            const fieldJk = document.getElementById('field-jk-wrapper');
+            const fieldKk = document.getElementById('field-kk-wrapper');
+            const fieldNik = document.getElementById('field-nik-wrapper');
+            const fieldAgama = document.getElementById('field-agama-wrapper');
+            const fieldWn = document.getElementById('field-wn-wrapper');
+            const labelWn = document.getElementById('label-wn');
+            const fieldPekerjaan = document.getElementById('field-pekerjaan-wrapper');
+            const labelAlamat = document.getElementById('label-alamat');
+            const fieldDomisili = document.getElementById('field-domisili-wrapper');
+            const fieldUsaha = document.getElementById('field-usaha-wrapper');
+            const fieldSkn = document.getElementById('field-skn-wrapper');
+            const fieldSkm = document.getElementById('field-skm-wrapper');
+            const fieldSkpk = document.getElementById('field-skpk-wrapper');
+            const fieldKeperluan = document.getElementById('field-keperluan-wrapper');
+            const toggleKiriTitle = document.getElementById('label-toggle-kiri-title');
+            const toggleKiriDesc = document.getElementById('label-toggle-kiri-desc');
+
+            // Reset ke tampilan standar
+            if (fieldNama) fieldNama.classList.remove('hidden');
+            if (labelNamaPemohon) labelNamaPemohon.textContent = '1. Nama Lengkap Pemohon';
+            if (fieldTtl) fieldTtl.classList.remove('hidden');
+            if (fieldJk) fieldJk.classList.remove('hidden');
+            if (toggleKiriTitle) toggleKiriTitle.textContent = 'Sertakan Kolom "Mengetahui Camat Bunyu"';
+            if (toggleKiriDesc) toggleKiriDesc.textContent = 'Pejabat desa tetap di sisi kanan jika dinonaktifkan';
+            fieldKk.classList.remove('hidden');
+            fieldNik.classList.remove('hidden');
+            fieldAgama.classList.add('hidden');
+            fieldWn.classList.remove('hidden');
+            fieldPekerjaan.classList.remove('hidden');
+            fieldDomisili.classList.add('hidden');
+            fieldUsaha.classList.add('hidden');
+            fieldSkn.classList.add('hidden');
+            if (fieldSkm) fieldSkm.classList.add('hidden');
+            if (fieldSkpk) fieldSkpk.classList.add('hidden');
+            fieldKeperluan.classList.remove('hidden');
+
+            labelWn.textContent = '6. Kewarganegaraan';
+            labelAlamat.textContent = '8. Alamat Lengkap';
+
+            if (jenis === 'SKD') {
+                fieldKk.classList.add('hidden');
+                fieldAgama.classList.remove('hidden');
+                fieldDomisili.classList.remove('hidden');
+                labelWn.textContent = 'Suku / Bangsa';
+                labelAlamat.textContent = 'Alamat Asal (Sesuai KTP)';
+            } else if (jenis === 'SKP') {
+                fieldAgama.classList.remove('hidden');
+                fieldWn.classList.add('hidden');
+            } else if (jenis === 'SKBPM') {
+                fieldKk.classList.add('hidden');
+                fieldAgama.classList.remove('hidden');
+                fieldUsaha.classList.add('hidden');
+            } else if (jenis === 'SKN') {
+                fieldKk.classList.add('hidden');
+                fieldNik.classList.add('hidden');
+                fieldAgama.classList.remove('hidden');
+                fieldSkn.classList.remove('hidden');
+                fieldKeperluan.classList.add('hidden');
+                labelWn.textContent = 'Warga Negara';
+            } else if (jenis === 'SKM') {
+                if (labelNamaPemohon) labelNamaPemohon.textContent = '1. Nama Lengkap Almarhum / Almarhumah';
+                fieldKk.classList.add('hidden');
+                fieldAgama.classList.remove('hidden');
+                fieldWn.classList.add('hidden');
+                fieldPekerjaan.classList.add('hidden');
+                if (fieldSkm) fieldSkm.classList.remove('hidden');
+                fieldKeperluan.classList.add('hidden');
+                labelAlamat.textContent = 'Alamat Terakhir Almarhum/ah';
+            } else if (jenis === 'SKPK') {
+                if (fieldNama) fieldNama.classList.add('hidden');
+                if (fieldTtl) fieldTtl.classList.add('hidden');
+                if (fieldJk) fieldJk.classList.add('hidden');
+                fieldNik.classList.add('hidden');
+                fieldAgama.classList.add('hidden');
+                fieldWn.classList.add('hidden');
+                fieldPekerjaan.classList.add('hidden');
+                fieldKeperluan.classList.add('hidden');
+                if (toggleKiriTitle) toggleKiriTitle.textContent = 'Sertakan Kolom Tanda Tangan "Pemohon"';
+                if (toggleKiriDesc) toggleKiriDesc.textContent = 'Menampilkan kolom tanda tangan kepala keluarga / pemohon di sisi kiri';
+                if (fieldSkpk) fieldSkpk.classList.remove('hidden');
+                labelAlamat.textContent = 'Alamat Asal (Desa Bunyu Timur)';
+                renderSkpkAnggotaForm();
+            } else if (jenis === 'SKU') {
+                fieldUsaha.classList.remove('hidden');
+            }
+
+            if (!preserveKeperluan && !editingRecordId && JENIS_SURAT_META[jenis]) {
+                document.getElementById('input-keperluan').value = JENIS_SURAT_META[jenis].defaultKeperluan;
+            }
+        }
+
+        function renderSkpkAnggotaForm() {
+            const container = document.getElementById('skpk-anggota-list');
+            if (!container) return;
+            if (skpkAnggotaItems.length === 0) {
+                container.innerHTML = `<div class="text-[11px] text-slate-500 italic bg-white/80 border border-dashed border-amber-300 rounded-lg p-2.5 text-center">Belum ada anggota keluarga ditambahkan. Klik "+ Tambah Anggota" jika diperlukan.</div>`;
+                return;
+            }
+            container.innerHTML = skpkAnggotaItems.map((item, idx) => `
+                <div class="bg-white border border-amber-200 rounded-lg p-2 space-y-1.5">
+                    <div class="flex items-center justify-between text-[11px] font-semibold text-slate-600">
+                        <span>Anggota #${idx + 1}</span>
+                        <button type="button" onclick="hapusAnggotaPindah(${idx})" class="text-rose-600 hover:underline cursor-pointer">Hapus</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                        <input type="text" value="${escapeHtml(item.nik)}" oninput="updateAnggotaPindah(${idx}, 'nik', this.value)" placeholder="NIK (16 digit)" class="rounded border border-slate-300 px-2 py-1 text-xs font-mono">
+                        <input type="text" value="${escapeHtml(item.nama)}" oninput="updateAnggotaPindah(${idx}, 'nama', this.value)" placeholder="Nama Lengkap" class="rounded border border-slate-300 px-2 py-1 text-xs">
+                        <input type="text" value="${escapeHtml(item.shdk)}" oninput="updateAnggotaPindah(${idx}, 'shdk', this.value)" placeholder="SHDK (Kepala Keluarga/Istri/Anak)" class="rounded border border-slate-300 px-2 py-1 text-xs">
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function tambahAnggotaPindah() {
+            skpkAnggotaItems.push({ nik: '', nama: '', shdk: '' });
+            renderSkpkAnggotaForm();
+            updatePreview();
+        }
+
+        function hapusAnggotaPindah(index) {
+            skpkAnggotaItems.splice(index, 1);
+            renderSkpkAnggotaForm();
+            updatePreview();
+        }
+
+        function updateAnggotaPindah(index, field, val) {
+            if (skpkAnggotaItems[index]) {
+                skpkAnggotaItems[index][field] = val;
+                updatePreview();
+            }
+        }
+
+        function updatePreview() {
+            const jenis = document.getElementById('input-jenis-surat').value;
+            const meta = JENIS_SURAT_META[jenis] || JENIS_SURAT_META.SKTM;
+
+            const noUrutRaw = document.getElementById('input-no-urut').value.trim();
+            const tanggalIso = document.getElementById('input-tanggal-surat').value || getTodayISODate();
+            const dateParts = parseDateParts(tanggalIso);
+
+            const rolePenandatangan = document.getElementById('input-penandatangan').value;
+            const signatory = getSignatoryDetails(rolePenandatangan);
+
+            // Kop Surat Standar vs Model N1 (SKN)
+            const kopStandar = document.getElementById('kop-surat-standar');
+            const kopSkn = document.getElementById('kop-surat-skn');
+            if (jenis === 'SKN') {
+                kopStandar.style.display = 'none';
+                kopSkn.style.display = 'block';
+            } else {
+                kopStandar.style.display = 'flex';
+                kopSkn.style.display = 'none';
+            }
+
+            // Judul & Nomor Surat
+            document.getElementById('prev-judul-surat').textContent = meta.judul;
+            const displayNoUrut = noUrutRaw ? escapeHtml(noUrutRaw) : '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;';
+            document.getElementById('prev-nomor-surat').innerHTML = `Nomor : ${displayNoUrut}/${escapeHtml(settings.kodeDesa)}/${meta.kode}/${dateParts.romanMonth}/${dateParts.year}`;
+
+            // Data Utama
+            const nama = document.getElementById('input-nama').value || '........................................';
+            const ttl = document.getElementById('input-ttl').value || '........................................';
+            const jk = document.getElementById('input-jk').value || 'Laki-laki';
+            const kk = document.getElementById('input-kk').value || '........................................';
+            const nik = document.getElementById('input-nik').value || '........................................';
+            const agama = document.getElementById('input-agama').value || 'Islam';
+            const wn = document.getElementById('input-wn').value || 'Indonesia';
+            const pekerjaan = document.getElementById('input-pekerjaan').value || '........................................';
+            const alamat = document.getElementById('input-alamat').value || '........................................';
+            const keperluan = document.getElementById('input-keperluan').value || meta.defaultKeperluan;
+
+            const bodyContainer = document.getElementById('prev-isi-surat-body');
+
+            if (jenis === 'SKD') {
+                const statusDomisili = document.getElementById('input-status-domisili').value || 'WNI Pendatang';
+                const alamatDomisili = document.getElementById('input-alamat-domisili').value || '........................................';
+
+                bodyContainer.innerHTML = `
+                    <div style="margin-bottom: 4px;">Yang bertanda tangan di bawah ini</div>
+                    <table class="surat-table" style="margin-left: 16px; width: calc(100% - 16px);">
+                        <tr><td class="num-col">A.</td><td class="label-col">Nama</td><td class="colon-col">:</td><td>${escapeHtml(signatory.nama)}</td></tr>
+                        <tr><td class="num-col">B.</td><td class="label-col">Jabatan</td><td class="colon-col">:</td><td>${escapeHtml(signatory.jabatanSurat)}</td></tr>
+                    </table>
+                    <div style="margin-top: 6px; margin-bottom: 4px;">Dengan ini menerangkan</div>
+                    <table class="surat-table" style="margin-left: 16px; width: calc(100% - 16px);">
+                        <tr><td class="num-col">1.</td><td class="label-col">Nama</td><td class="colon-col">:</td><td style="font-weight: bold;">${escapeHtml(nama)}</td></tr>
+                        <tr><td class="num-col">2.</td><td class="label-col">Tempat, Tanggal Lahir</td><td class="colon-col">:</td><td>${escapeHtml(ttl)}</td></tr>
+                        <tr><td class="num-col">3.</td><td class="label-col">Jenis Kelamin</td><td class="colon-col">:</td><td>${escapeHtml(jk)}</td></tr>
+                        <tr><td class="num-col">4.</td><td class="label-col">Agama</td><td class="colon-col">:</td><td>${escapeHtml(agama)}</td></tr>
+                        <tr><td class="num-col">5.</td><td class="label-col">Suku/Bangsa</td><td class="colon-col">:</td><td>${escapeHtml(wn)}</td></tr>
+                        <tr><td class="num-col">6.</td><td class="label-col">Pekerjaan</td><td class="colon-col">:</td><td>${escapeHtml(pekerjaan)}</td></tr>
+                        <tr><td class="num-col">7.</td><td class="label-col">Nomor NIK</td><td class="colon-col">:</td><td>${escapeHtml(nik)}</td></tr>
+                        <tr><td class="num-col">8.</td><td class="label-col">Alamat</td><td class="colon-col">:</td><td>${escapeHtml(alamat)}</td></tr>
+                    </table>
+                    <p style="text-align: justify; margin-top: 10px;">
+                        Berdasarkan catatan, data-data dan keterangan yang ada pada kami, bahwa benar yang bersangkutan di atas adalah <strong>"${escapeHtml(statusDomisili)}"</strong> yang berdomisili ${escapeHtml(alamatDomisili)}, Kecamatan Bunyu, Kabupaten Bulungan, Provinsi Kalimantan Utara, dan bertempat tinggal di alamat sebagaimana keterangan di atas.
+                    </p>
+                    <p style="margin-top: 8px;">Keperluan: ${escapeHtml(keperluan)}</p>
+                    <p style="text-align: justify; margin-top: 8px;">
+                        Demikian surat keterangan ini diberikan, agar dapat dipergunakan sebagaimana mestinya.
+                    </p>
+                `;
+            } else if (jenis === 'SKP') {
+                bodyContainer.innerHTML = `
+                    <div style="margin-bottom: 4px;">Yang bertanda tangan di bawah ini:</div>
+                    <table class="surat-table" style="margin-left: 16px; width: calc(100% - 16px);">
+                        <tr><td class="num-col">1.</td><td class="label-col">Nama</td><td class="colon-col">:</td><td>${escapeHtml(signatory.nama)}</td></tr>
+                        <tr><td class="num-col">2.</td><td class="label-col">Jabatan</td><td class="colon-col">:</td><td>${escapeHtml(signatory.jabatanSurat)}</td></tr>
+                    </table>
+                    <div style="margin-top: 6px; margin-bottom: 4px;">Dengan ini menerangkan dengan sesungguhnya bahwa:</div>
+                    <table class="surat-table" style="margin-left: 16px; width: calc(100% - 16px);">
+                        <tr><td class="num-col">1.</td><td class="label-col">Nama</td><td class="colon-col">:</td><td style="font-weight: bold;">${escapeHtml(nama)}</td></tr>
+                        <tr><td class="num-col">2.</td><td class="label-col">Tempat, Tanggal Lahir</td><td class="colon-col">:</td><td>${escapeHtml(ttl)}</td></tr>
+                        <tr><td class="num-col">3.</td><td class="label-col">NIK</td><td class="colon-col">:</td><td>${escapeHtml(nik)}</td></tr>
+                        <tr><td class="num-col">4.</td><td class="label-col">No. KK</td><td class="colon-col">:</td><td>${escapeHtml(kk)}</td></tr>
+                        <tr><td class="num-col">5.</td><td class="label-col">Jenis Kelamin</td><td class="colon-col">:</td><td>${escapeHtml(jk)}</td></tr>
+                        <tr><td class="num-col">6.</td><td class="label-col">Agama</td><td class="colon-col">:</td><td>${escapeHtml(agama)}</td></tr>
+                        <tr><td class="num-col">7.</td><td class="label-col">Alamat</td><td class="colon-col">:</td><td>${escapeHtml(alamat)}</td></tr>
+                    </table>
+                    <p style="text-align: justify; margin-top: 10px;">
+                        Adalah benar warga Desa Bunyu Timur, Kecamatan Bunyu Kabupaten Bulungan dan benar-benar berprofesi/bekerja : <strong>${escapeHtml(pekerjaan)}</strong>
+                    </p>
+                    <p style="text-align: justify; margin-top: 8px;">
+                        Surat Keterangan ini diterbitkan untuk keperluan ${escapeHtml(keperluan)}.
+                    </p>
+                    <p style="text-align: justify; margin-top: 8px;">
+                        Demikian surat keterangan ini dibuat dengan sebenar-benarnya untuk dapat dipergunakan sebagaimana mestinya.
+                    </p>
+                `;
+            } else if (jenis === 'SKBPM') {
+                const keperluanInput = document.getElementById('input-keperluan').value.trim();
+                const poinDuaHtml = keperluanInput
+                    ? `Adapun keperluan surat ini dipergunakan untuk <strong>${escapeHtml(keperluanInput)}</strong> dan sepengetahuan kami selama ini, yang bersangkutan tidak pernah/belum pernah melaksanakan Pernikahan (Akad Nikah) dengan siapapun juga.`
+                    : `Bahwa sepengetahuan kami selama ini, yang bersangkutan tidak pernah/belum pernah melaksanakan Pernikahan (Akad Nikah) dengan siapapun juga.`;
+
+                bodyContainer.innerHTML = `
+                    <div style="margin-bottom: 4px;">Yang bertandatangan di bawah ini :</div>
+                    <table class="surat-table" style="margin-left: 16px; width: calc(100% - 16px);">
+                        <tr><td class="num-col">a.</td><td class="label-col">Nama</td><td class="colon-col">:</td><td style="font-weight: bold;">${escapeHtml(signatory.nama)}</td></tr>
+                        <tr><td class="num-col">b.</td><td class="label-col">Jabatan</td><td class="colon-col">:</td><td>${escapeHtml(signatory.jabatanSurat)}</td></tr>
+                    </table>
+                    <div style="margin-top: 6px; margin-bottom: 4px;">Dengan ini menerangkan bahwa :</div>
+                    <table class="surat-table" style="margin-left: 16px; width: calc(100% - 16px);">
+                        <tr><td class="num-col">1.</td><td class="label-col">Nama</td><td class="colon-col">:</td><td style="font-weight: bold;">${escapeHtml(nama)}</td></tr>
+                        <tr><td class="num-col">2.</td><td class="label-col">Tempat/Tgl. Lahir</td><td class="colon-col">:</td><td>${escapeHtml(ttl)}</td></tr>
+                        <tr><td class="num-col">3.</td><td class="label-col">Jenis Kelamin</td><td class="colon-col">:</td><td>${escapeHtml(jk)}</td></tr>
+                        <tr><td class="num-col">4.</td><td class="label-col">Agama</td><td class="colon-col">:</td><td>${escapeHtml(agama)}</td></tr>
+                        <tr><td class="num-col">5.</td><td class="label-col">Kewarganegaraan</td><td class="colon-col">:</td><td>${escapeHtml(wn)}</td></tr>
+                        <tr><td class="num-col">6.</td><td class="label-col">NIK</td><td class="colon-col">:</td><td>${escapeHtml(nik)}</td></tr>
+                        <tr><td class="num-col">7.</td><td class="label-col">Pekerjaan</td><td class="colon-col">:</td><td>${escapeHtml(pekerjaan)}</td></tr>
+                        <tr><td class="num-col">8.</td><td class="label-col">Alamat</td><td class="colon-col">:</td><td>${escapeHtml(alamat)}</td></tr>
+                    </table>
+                    <table class="surat-table" style="margin-top: 10px;">
+                        <tr>
+                            <td class="num-col">1.</td>
+                            <td style="text-align: justify;">Berdasarkan hasil penelitian serta data-data yang ada pada kami bahwa yang bersangkutan tersebut di atas adalah benar penduduk Desa Bunyu Timur, Kecamatan Bunyu, Kabupaten Bulungan.</td>
+                        </tr>
+                        <tr>
+                            <td class="num-col" style="padding-top: 6px;">2.</td>
+                            <td style="text-align: justify; padding-top: 6px;">${poinDuaHtml}</td>
+                        </tr>
+                    </table>
+                    <p style="text-align: justify; margin-top: 10px;">
+                        Demikian surat keterangan ini diberikan agar dapat dipergunakan sebagaimana mestinya.
+                    </p>
+                `;
+            } else if (jenis === 'SKN') {
+                const statusKawin = document.getElementById('input-skn-status').value || 'Belum Kawin';
+                const binBinti = document.getElementById('input-skn-bin').value || '-';
+                const ketPria = document.getElementById('input-skn-ket-pria').value || '-';
+                const ketWanita = document.getElementById('input-skn-ket-wanita').value || '-';
+
+                const ayahNama = document.getElementById('input-ayah-nama').value || '-';
+                const ayahTtl = document.getElementById('input-ayah-ttl').value || '-';
+                const ayahWn = document.getElementById('input-ayah-wn').value || 'WNI';
+                const ayahAgama = document.getElementById('input-ayah-agama').value || 'Islam';
+                const ayahPekerjaan = document.getElementById('input-ayah-pekerjaan').value || '-';
+                const ayahAlamat = document.getElementById('input-ayah-alamat').value || '-';
+
+                const ibuNama = document.getElementById('input-ibu-nama').value || '-';
+                const ibuTtl = document.getElementById('input-ibu-ttl').value || '-';
+                const ibuWn = document.getElementById('input-ibu-wn').value || '-';
+                const ibuAgama = document.getElementById('input-ibu-agama').value || '-';
+                const ibuPekerjaan = document.getElementById('input-ibu-pekerjaan').value || '-';
+                const ibuAlamat = document.getElementById('input-ibu-alamat').value || '-';
+
+                bodyContainer.innerHTML = `
+                    <div style="margin-bottom: 4px;">Yang bertandatangan di bawah ini menerangkan dengan sesungguhnya bahwa :</div>
+                    <table class="surat-table" style="margin-left: 12px; width: calc(100% - 12px); font-size: 11pt;">
+                        <tr><td class="num-col">1.</td><td class="label-col">Nama lengkap dan alias</td><td class="colon-col">:</td><td style="font-weight: bold;">${escapeHtml(nama)}</td></tr>
+                        <tr><td class="num-col">2.</td><td class="label-col">Jenis Kelamin</td><td class="colon-col">:</td><td>${escapeHtml(jk)}</td></tr>
+                        <tr><td class="num-col">3.</td><td class="label-col">Tempat dan Tanggal Lahir</td><td class="colon-col">:</td><td>${escapeHtml(ttl)}</td></tr>
+                        <tr><td class="num-col">4.</td><td class="label-col">Warga Negara</td><td class="colon-col">:</td><td>${escapeHtml(wn)}</td></tr>
+                        <tr><td class="num-col">5.</td><td class="label-col">Agama</td><td class="colon-col">:</td><td>${escapeHtml(agama.toUpperCase())}</td></tr>
+                        <tr><td class="num-col">6.</td><td class="label-col">Pekerjaan</td><td class="colon-col">:</td><td>${escapeHtml(pekerjaan)}</td></tr>
+                        <tr><td class="num-col">7.</td><td class="label-col">Tempat Tinggal</td><td class="colon-col">:</td><td>${escapeHtml(alamat)}</td></tr>
+                        <tr><td class="num-col">8.</td><td class="label-col">Status Perkawinan</td><td class="colon-col">:</td><td>${escapeHtml(statusKawin)}</td></tr>
+                        <tr><td class="num-col">9.</td><td class="label-col">Bin / Binti</td><td class="colon-col">:</td><td>${escapeHtml(binBinti)}</td></tr>
+                        <tr><td></td><td class="label-col" style="padding-left: 12px;">a. Jika Pria: Jejaka, Duda / Beristri</td><td class="colon-col">:</td><td>${escapeHtml(ketPria)}</td></tr>
+                        <tr><td></td><td class="label-col" style="padding-left: 12px;">b. Jika Wanita: Perawan / Janda</td><td class="colon-col">:</td><td>${escapeHtml(ketWanita)}</td></tr>
+                    </table>
+
+                    <div style="margin-top: 6px; font-size: 11pt;"><strong>A.</strong> Adalah benar anak kandung dari pernikahan seorang Pria :</div>
+                    <table class="surat-table" style="margin-left: 12px; width: calc(100% - 12px); font-size: 11pt;">
+                        <tr><td class="num-col">1.</td><td class="label-col">Nama lengkap dan alias</td><td class="colon-col">:</td><td>${escapeHtml(ayahNama)}</td></tr>
+                        <tr><td class="num-col">2.</td><td class="label-col">Tempat dan Tgl. Lahir/Umur</td><td class="colon-col">:</td><td>${escapeHtml(ayahTtl)}</td></tr>
+                        <tr><td class="num-col">3.</td><td class="label-col">Warga Negara</td><td class="colon-col">:</td><td>${escapeHtml(ayahWn)}</td></tr>
+                        <tr><td class="num-col">4.</td><td class="label-col">Agama</td><td class="colon-col">:</td><td>${escapeHtml(ayahAgama)}</td></tr>
+                        <tr><td class="num-col">5.</td><td class="label-col">Pekerjaan</td><td class="colon-col">:</td><td>${escapeHtml(ayahPekerjaan)}</td></tr>
+                        <tr><td class="num-col">6.</td><td class="label-col">Tempat Tinggal</td><td class="colon-col">:</td><td>${escapeHtml(ayahAlamat)}</td></tr>
+                    </table>
+
+                    <div style="margin-top: 5px; font-size: 11pt;">Dengan seorang Wanita :</div>
+                    <table class="surat-table" style="margin-left: 12px; width: calc(100% - 12px); font-size: 11pt;">
+                        <tr><td class="num-col">1.</td><td class="label-col">Nama lengkap dan alias</td><td class="colon-col">:</td><td>${escapeHtml(ibuNama)}</td></tr>
+                        <tr><td class="num-col">2.</td><td class="label-col">Tempat dan Tgl. Lahir/Umur</td><td class="colon-col">:</td><td>${escapeHtml(ibuTtl)}</td></tr>
+                        <tr><td class="num-col">3.</td><td class="label-col">Warga Negara</td><td class="colon-col">:</td><td>${escapeHtml(ibuWn)}</td></tr>
+                        <tr><td class="num-col">4.</td><td class="label-col">Agama</td><td class="colon-col">:</td><td>${escapeHtml(ibuAgama)}</td></tr>
+                        <tr><td class="num-col">5.</td><td class="label-col">Pekerjaan</td><td class="colon-col">:</td><td>${escapeHtml(ibuPekerjaan)}</td></tr>
+                        <tr><td class="num-col">6.</td><td class="label-col">Tempat Tinggal</td><td class="colon-col">:</td><td>${escapeHtml(ibuAlamat)}</td></tr>
+                    </table>
+
+                    <p style="text-align: justify; margin-top: 8px; font-size: 11pt;">
+                        Demikian Surat Keterangan ini dibuat dengan mengingat sumpah jabatan dan untuk digunakan seperlunya.
+                    </p>
+                `;
+            } else if (jenis === 'SKM') {
+                const hariTglMeninggal = document.getElementById('input-skm-hari-tgl').value || '-';
+                const waktuMeninggal = document.getElementById('input-skm-waktu').value || '-';
+                const tempatMeninggal = document.getElementById('input-skm-tempat').value || '-';
+                const sebabKematian = document.getElementById('input-skm-sebab').value || '-';
+
+                const saksiNama = document.getElementById('input-skm-saksi-nama').value || '-';
+                const saksiNik = document.getElementById('input-skm-saksi-nik').value || '-';
+                const saksiHubungan = document.getElementById('input-skm-saksi-hubungan').value || '-';
+                const saksiAlamat = document.getElementById('input-skm-saksi-alamat').value || '-';
+
+                bodyContainer.innerHTML = `
+                    <div style="margin-bottom: 4px;">Yang bertanda tangan di bawah ini :</div>
+                    <table class="surat-table" style="margin-left: 14px; width: calc(100% - 14px);">
+                        <tr><td class="num-col">a.</td><td class="label-col">Nama</td><td class="colon-col">:</td><td>${escapeHtml(signatory.nama)}</td></tr>
+                        <tr><td class="num-col">b.</td><td class="label-col">Jabatan</td><td class="colon-col">:</td><td>${escapeHtml(signatory.jabatanSurat)}</td></tr>
+                    </table>
+                    <div style="margin-top: 6px; margin-bottom: 6px; text-align: justify;">
+                        dengan ini menerangkan bahwa berdasarkan laporan dari pihak keluarga, telah terjadi peristiwa kematian dengan data sebagai berikut:
+                    </div>
+
+                    <div style="font-weight: bold; margin-top: 6px;">A. DATA ALMARHUM/ALMARHUMAH</div>
+                    <table class="surat-table" style="margin-left: 14px; width: calc(100% - 14px);">
+                        <tr><td class="num-col">1.</td><td class="label-col">Nama</td><td class="colon-col">:</td><td style="font-weight: bold;">${escapeHtml(nama)}</td></tr>
+                        <tr><td class="num-col">2.</td><td class="label-col">NIK</td><td class="colon-col">:</td><td>${escapeHtml(nik)}</td></tr>
+                        <tr><td class="num-col">3.</td><td class="label-col">Jenis Kelamin</td><td class="colon-col">:</td><td>${escapeHtml(jk)}</td></tr>
+                        <tr><td class="num-col">4.</td><td class="label-col">Alamat</td><td class="colon-col">:</td><td>${escapeHtml(alamat)}</td></tr>
+                        <tr><td class="num-col">5.</td><td class="label-col">Agama</td><td class="colon-col">:</td><td>${escapeHtml(agama)}</td></tr>
+                        <tr><td class="num-col">6.</td><td class="label-col">Tempat/Tanggal Lahir</td><td class="colon-col">:</td><td>${escapeHtml(ttl)}</td></tr>
+                    </table>
+
+                    <div style="font-weight: bold; margin-top: 6px;">B. DATA KEMATIAN</div>
+                    <table class="surat-table" style="margin-left: 14px; width: calc(100% - 14px);">
+                        <tr><td class="num-col">1.</td><td class="label-col">Hari/Tanggal Meninggal</td><td class="colon-col">:</td><td>${escapeHtml(hariTglMeninggal)}</td></tr>
+                        <tr><td class="num-col">2.</td><td class="label-col">Waktu</td><td class="colon-col">:</td><td>${escapeHtml(waktuMeninggal)}</td></tr>
+                        <tr><td class="num-col">3.</td><td class="label-col">Tempat Meninggal</td><td class="colon-col">:</td><td>${escapeHtml(tempatMeninggal)}</td></tr>
+                        <tr><td class="num-col">4.</td><td class="label-col">Sebab Kematian</td><td class="colon-col">:</td><td>${escapeHtml(sebabKematian)}</td></tr>
+                    </table>
+
+                    <div style="font-weight: bold; margin-top: 6px;">C. DATA SAKSI</div>
+                    <table class="surat-table" style="margin-left: 14px; width: calc(100% - 14px);">
+                        <tr><td class="num-col">1.</td><td class="label-col">Nama Saksi</td><td class="colon-col">:</td><td>${escapeHtml(saksiNama)}</td></tr>
+                        <tr><td class="num-col">2.</td><td class="label-col">NIK Saksi</td><td class="colon-col">:</td><td>${escapeHtml(saksiNik)}</td></tr>
+                        <tr><td class="num-col">3.</td><td class="label-col">Hubungan Dengan Almarhum</td><td class="colon-col">:</td><td>${escapeHtml(saksiHubungan)}</td></tr>
+                        <tr><td class="num-col">4.</td><td class="label-col">Alamat Saksi</td><td class="colon-col">:</td><td>${escapeHtml(saksiAlamat)}</td></tr>
+                    </table>
+
+                    <p style="text-align: justify; margin-top: 8px;">
+                        Surat Keterangan Kematian ini dibuat berdasarkan laporan dan keterangan dari pihak keluarga yang bersangkutan, untuk dapat dipergunakan sebagaimana mestinya.
+                    </p>
+                `;
+            } else if (jenis === 'SKPK') {
+                const kepalaKk = document.getElementById('input-skpk-kepala-kk').value || '-';
+                const nikPemohon = document.getElementById('input-skpk-nik-pemohon').value || '-';
+                const namaPemohon = document.getElementById('input-skpk-nama-pemohon').value || kepalaKk;
+                const rtAsal = document.getElementById('input-skpk-rt-asal').value || '-';
+                const klasifikasiKode = document.getElementById('input-skpk-klasifikasi').value || '4';
+                const alasanKode = document.getElementById('input-skpk-alasan').value || '1';
+                const jenisPindahKode = document.getElementById('input-skpk-jenis-pindah').value || '2';
+                const statusKkTinggalKode = document.getElementById('input-skpk-status-kk-tinggal').value || '3';
+                const statusKkKode = document.getElementById('input-skpk-status-kk').value || '2';
+
+                const alamatTujuan = document.getElementById('input-skpk-alamat-tujuan').value || '-';
+                const rtTujuan = document.getElementById('input-skpk-rt-tujuan').value || '-';
+                const desaTujuan = document.getElementById('input-skpk-desa-tujuan').value || '-';
+                const kecTujuan = document.getElementById('input-skpk-kec-tujuan').value || '-';
+                const kabTujuan = document.getElementById('input-skpk-kab-tujuan').value || '-';
+                const provTujuan = document.getElementById('input-skpk-prov-tujuan').value || '-';
+                const kodePosTujuan = document.getElementById('input-skpk-kodepos-tujuan').value || '-';
+                const telpTujuan = document.getElementById('input-skpk-telp-tujuan').value || '-';
+
+                const boxSpan = (val) => `<span style="display:inline-block; border:1px solid #000; padding:0 5px; font-weight:bold; min-width:16px; text-align:center;">${escapeHtml(val)}</span>`;
+
+                const validAnggota = skpkAnggotaItems.filter(a => (a.nama || '').trim() || (a.nik || '').trim());
+                const rowsAnggotaHtml = validAnggota.length > 0
+                    ? validAnggota.map((a, i) => `
+                        <tr>
+                            <td style="border: 1px solid #000; padding: 2px 4px; text-align: center;">${i + 1}</td>
+                            <td style="border: 1px solid #000; padding: 2px 5px;">${escapeHtml(a.nik || '-')}</td>
+                            <td style="border: 1px solid #000; padding: 2px 5px;">${escapeHtml(a.nama || '-')}</td>
+                            <td style="border: 1px solid #000; padding: 2px 5px; text-align: center;">${escapeHtml(a.shdk || '-')}</td>
+                        </tr>
+                    `).join('')
+                    : `
+                        <tr>
+                            <td style="border: 1px solid #000; padding: 2px 4px; text-align: center;">1</td>
+                            <td style="border: 1px solid #000; padding: 2px 5px;">&nbsp;</td>
+                            <td style="border: 1px solid #000; padding: 2px 5px;">&nbsp;</td>
+                            <td style="border: 1px solid #000; padding: 2px 5px;">&nbsp;</td>
+                        </tr>
+                    `;
+
+                bodyContainer.innerHTML = `
+                    <table style="width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-bottom: 6px;">
+                        <tr>
+                            <td style="width: 175px; padding: 1px 0;">PROVINSI</td>
+                            <td style="width: 10px;">:</td>
+                            <td style="width: 45px; border: 1px solid #000; text-align: center; font-weight: bold;">65</td>
+                            <td style="padding-left: 8px; font-weight: bold;">KALIMANTAN UTARA</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 1px 0;">KABUPATEN / KOTA</td>
+                            <td>:</td>
+                            <td style="border: 1px solid #000; text-align: center; font-weight: bold;">01</td>
+                            <td style="padding-left: 8px; font-weight: bold;">BULUNGAN</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 1px 0;">KECAMATAN</td>
+                            <td>:</td>
+                            <td style="border: 1px solid #000; text-align: center; font-weight: bold;">10</td>
+                            <td style="padding-left: 8px; font-weight: bold;">BUNYU</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 1px 0;">DESA / KELURAHAN</td>
+                            <td>:</td>
+                            <td style="border: 1px solid #000; text-align: center; font-weight: bold;">2003</td>
+                            <td style="padding-left: 8px; font-weight: bold;">BUNYU TIMUR</td>
+                        </tr>
+                    </table>
+
+                    <div style="font-weight: bold; font-size: 10pt; background: #f3f4f6; border: 1px solid #000; padding: 2px 6px; margin-bottom: 4px;">DATA DAERAH ASAL</div>
+                    <table class="surat-table" style="width: 100%; font-size: 9.8pt; margin-bottom: 6px;">
+                        <tr><td class="num-col">1.</td><td class="label-col">Nomor Kartu Keluarga</td><td class="colon-col">:</td><td style="font-weight: bold;">${escapeHtml(kk)}</td></tr>
+                        <tr><td class="num-col">2.</td><td class="label-col">Nama Kepala Keluarga</td><td class="colon-col">:</td><td style="font-weight: bold;">${escapeHtml(kepalaKk)}</td></tr>
+                        <tr><td class="num-col">3.</td><td class="label-col">Alamat</td><td class="colon-col">:</td><td>${escapeHtml(alamat)} &nbsp;&nbsp; RT/RW : ${escapeHtml(rtAsal)}</td></tr>
+                        <tr><td></td><td style="padding-left: 10px;">a. Desa / Kelurahan</td><td class="colon-col">:</td><td>Bunyu Timur &nbsp;&nbsp;&nbsp;&nbsp; c. Kab/Kota : Bulungan</td></tr>
+                        <tr><td></td><td style="padding-left: 10px;">b. Kecamatan</td><td class="colon-col">:</td><td>Bunyu &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; d. Provinsi &nbsp;: Kalimantan Utara</td></tr>
+                        <tr><td></td><td style="padding-left: 10px;">Kode Pos</td><td class="colon-col">:</td><td>77281 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Telepon &nbsp;&nbsp;&nbsp;: ${escapeHtml(telpTujuan)}</td></tr>
+                        <tr><td class="num-col">4.</td><td class="label-col">NIK Pemohon</td><td class="colon-col">:</td><td>${escapeHtml(nikPemohon)}</td></tr>
+                        <tr><td class="num-col">5.</td><td class="label-col">Nama Lengkap Pemohon</td><td class="colon-col">:</td><td>${escapeHtml(namaPemohon)}</td></tr>
+                    </table>
+
+                    <div style="font-weight: bold; font-size: 10pt; background: #f3f4f6; border: 1px solid #000; padding: 2px 6px; margin-bottom: 4px;">DATA KEPINDAHAN</div>
+                    <table class="surat-table" style="width: 100%; font-size: 9.5pt; margin-bottom: 6px;">
+                        <tr>
+                            <td class="num-col">1.</td>
+                            <td class="label-col">Alasan Pindah</td>
+                            <td class="colon-col">:</td>
+                            <td>${boxSpan(alasanKode)} <span style="font-size: 8.5pt;">1. Pekerjaan &nbsp; 2. Pendidikan &nbsp; 3. Keamanan &nbsp; 4. Kesehatan &nbsp; 5. Perumahan &nbsp; 6. Keluarga &nbsp; 7. Lainnya</span></td>
+                        </tr>
+                        <tr>
+                            <td class="num-col">2.</td>
+                            <td class="label-col">Alamat Tujuan Pindah</td>
+                            <td class="colon-col">:</td>
+                            <td>${escapeHtml(alamatTujuan)} &nbsp;&nbsp; RT/RW : ${escapeHtml(rtTujuan)}</td>
+                        </tr>
+                        <tr><td></td><td style="padding-left: 10px;">a. Desa / Kelurahan</td><td class="colon-col">:</td><td>${escapeHtml(desaTujuan)} &nbsp;&nbsp;&nbsp;&nbsp; c. Kab/Kota : ${escapeHtml(kabTujuan)}</td></tr>
+                        <tr><td></td><td style="padding-left: 10px;">b. Kecamatan</td><td class="colon-col">:</td><td>${escapeHtml(kecTujuan)} &nbsp;&nbsp;&nbsp;&nbsp; d. Provinsi &nbsp;: ${escapeHtml(provTujuan)}</td></tr>
+                        <tr><td></td><td style="padding-left: 10px;">Kode Pos</td><td class="colon-col">:</td><td>${escapeHtml(kodePosTujuan)} &nbsp;&nbsp;&nbsp;&nbsp; Telepon &nbsp;&nbsp;&nbsp;: ${escapeHtml(telpTujuan)}</td></tr>
+                        <tr>
+                            <td class="num-col">3.</td>
+                            <td class="label-col">Klasifikasi Pindah</td>
+                            <td class="colon-col">:</td>
+                            <td>${boxSpan(klasifikasiKode)} <span style="font-size: 8.5pt;">1. Dalam Satu Desa/Kel &nbsp; 2. Antar Desa/Kel &nbsp; 3. Antar Kec &nbsp; 4. Antar Kab/Kota &nbsp; 5. Antar Prov</span></td>
+                        </tr>
+                        <tr>
+                            <td class="num-col">4.</td>
+                            <td class="label-col">Jenis Kepindahan</td>
+                            <td class="colon-col">:</td>
+                            <td>${boxSpan(jenisPindahKode)} <span style="font-size: 8.5pt;">1. Kep. Keluarga &nbsp; 2. Kep. Kel &amp; Seluruh Angg. &nbsp; 3. Kep. Kel &amp; Sbg. Angg. &nbsp; 4. Angg. Keluarga</span></td>
+                        </tr>
+                        <tr>
+                            <td class="num-col">5.</td>
+                            <td class="label-col">Status KK Bagi Yg Tidak Pindah</td>
+                            <td class="colon-col">:</td>
+                            <td>${boxSpan(statusKkTinggalKode)} <span style="font-size: 8.5pt;">1. Numpang KK &nbsp; 2. Membuat KK Baru &nbsp; 3. Tidak Ada Angg. Ditinggal &nbsp; 4. Nomor KK Tetap</span></td>
+                        </tr>
+                        <tr>
+                            <td class="num-col">6.</td>
+                            <td class="label-col">Status KK Bagi Yg Pindah</td>
+                            <td class="colon-col">:</td>
+                            <td>${boxSpan(statusKkKode)} <span style="font-size: 8.5pt;">1. Numpang KK &nbsp; 2. Membuat KK Baru &nbsp; 3. Nama Kep. Keluarga dan Nomor KK Tetap</span></td>
+                        </tr>
+                        <tr>
+                            <td class="num-col">7.</td>
+                            <td class="label-col">Keluarga Yang Pindah</td>
+                            <td class="colon-col">:</td>
+                            <td></td>
+                        </tr>
+                    </table>
+
+                    <table style="width: 100%; border-collapse: collapse; font-size: 9pt; margin-bottom: 6px;">
+                        <thead>
+                            <tr style="background: #f3f4f6;">
+                                <th style="border: 1px solid #000; padding: 2px 4px; width: 28px; text-align: center;">NO</th>
+                                <th style="border: 1px solid #000; padding: 2px 5px; width: 155px; text-align: center;">NIK</th>
+                                <th style="border: 1px solid #000; padding: 2px 5px; text-align: center;">NAMA</th>
+                                <th style="border: 1px solid #000; padding: 2px 5px; width: 115px; text-align: center;">SHDK</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rowsAnggotaHtml}
+                        </tbody>
+                    </table>
+                `;
+            } else {
+                // Default SKTM dan SKU
+                const namaUsaha = document.getElementById('input-nama-usaha').value.trim();
+                const pernyataanKondisi = jenis === 'SKU'
+                    ? `Bahwa nama tersebut benar penduduk Desa Bunyu Timur, Kecamatan Bunyu, Kabupaten Bulungan dan benar memiliki usaha <strong>${escapeHtml(namaUsaha || '........................................')}</strong>.`
+                    : `Bahwa nama tersebut benar penduduk Desa Bunyu Timur, Kecamatan Bunyu, Kabupaten Bulungan dengan keadaan <strong>TIDAK MAMPU</strong>.`;
+
+                bodyContainer.innerHTML = `
+                    <div style="margin-bottom: 4px;">Yang bertandatangan di bawah ini :</div>
+                    <table class="surat-table" style="margin-left: 16px; width: calc(100% - 16px);">
+                        <tr><td class="num-col">a.</td><td class="label-col">N a m a</td><td class="colon-col">:</td><td>${escapeHtml(signatory.nama)}</td></tr>
+                        <tr><td class="num-col">b.</td><td class="label-col">Jabatan</td><td class="colon-col">:</td><td>${escapeHtml(signatory.jabatanSurat)}</td></tr>
+                    </table>
+                    <div style="margin-top: 6px; margin-bottom: 4px;">Dengan ini menerangkan :</div>
+                    <table class="surat-table" style="margin-left: 16px; width: calc(100% - 16px);">
+                        <tr><td class="num-col">1.</td><td class="label-col">N a m a</td><td class="colon-col">:</td><td style="font-weight: bold;">${escapeHtml(nama)}</td></tr>
+                        <tr><td class="num-col">2.</td><td class="label-col">Tempat/Tgl. Lahir</td><td class="colon-col">:</td><td>${escapeHtml(ttl)}</td></tr>
+                        <tr><td class="num-col">3.</td><td class="label-col">Jenis Kelamin</td><td class="colon-col">:</td><td>${escapeHtml(jk)}</td></tr>
+                        <tr><td class="num-col">4.</td><td class="label-col">Nomor KK</td><td class="colon-col">:</td><td>${escapeHtml(kk)}</td></tr>
+                        <tr><td class="num-col">5.</td><td class="label-col">Nomor N I K</td><td class="colon-col">:</td><td>${escapeHtml(nik)}</td></tr>
+                        <tr><td class="num-col">6.</td><td class="label-col">Kewarganegaraan</td><td class="colon-col">:</td><td>${escapeHtml(wn)}</td></tr>
+                        <tr><td class="num-col">7.</td><td class="label-col">Pekerjaan</td><td class="colon-col">:</td><td>${escapeHtml(pekerjaan)}</td></tr>
+                        <tr><td class="num-col">8.</td><td class="label-col">Alamat</td><td class="colon-col">:</td><td>${escapeHtml(alamat)}</td></tr>
+                    </table>
+                    <p style="text-align: justify; margin-top: 10px;">
+                        ${pernyataanKondisi}
+                    </p>
+                    <p style="text-align: justify; margin-top: 8px;">
+                        Surat keterangan ini diberikan kepada bersangkutan untuk ${escapeHtml(keperluan)}.
+                    </p>
+                    <p style="text-align: justify; margin-top: 8px;">
+                        Demikian surat keterangan ini diberikan untuk dapat dipergunakan sebagaimana mestinya.
+                    </p>
+                `;
+            }
+
+            // Tanggal & Blok Tanda Tangan
+            document.getElementById('prev-tempat-tanggal').textContent = `Bunyu, ${formatTanggalIndo(tanggalIso)}`;
+
+            const camatCol = document.getElementById('prev-ttd-camat-col');
+            const kiriAtas = document.getElementById('prev-ttd-kiri-atas');
+            const kiriJabatan = document.getElementById('prev-ttd-kiri-jabatan');
+            const kiriNama = document.getElementById('prev-ttd-kiri-nama');
+            const showCamat = document.getElementById('toggle-camat').checked;
+
+            if (jenis === 'SKPK') {
+                kiriAtas.innerHTML = '&nbsp;';
+                kiriJabatan.textContent = 'PEMOHON,';
+                const namaPemohonRaw = (document.getElementById('input-skpk-nama-pemohon')?.value || document.getElementById('input-skpk-kepala-kk')?.value || '').trim();
+                if (namaPemohonRaw) {
+                    kiriNama.textContent = namaPemohonRaw.toUpperCase();
+                    kiriNama.style.textDecoration = 'underline';
+                } else {
+                    kiriNama.textContent = '.............................................';
+                    kiriNama.style.textDecoration = 'none';
+                }
+            } else {
+                kiriAtas.textContent = 'Mengetahui,';
+                kiriJabatan.textContent = 'CAMAT BUNYU';
+                kiriNama.textContent = '.............................................';
+                kiriNama.style.textDecoration = 'none';
+            }
+
+            camatCol.style.display = showCamat ? 'block' : 'none';
+
+            const jabatanBlock = document.getElementById('prev-ttd-jabatan-block');
+            if (signatory.isAtasNama) {
+                jabatanBlock.innerHTML = `
+                    <div style="display: inline-block; position: relative; text-align: center;">
+                        <span style="position: absolute; right: 100%; margin-right: 6px; font-weight: normal;">a.n.</span>
+                        <div>${escapeHtml(signatory.jabatanTtdAtas)}</div>
+                        <div>${escapeHtml(signatory.jabatanTtdBawah)}</div>
+                    </div>
+                `;
+            } else {
+                jabatanBlock.innerHTML = `<div>${escapeHtml(signatory.jabatanTtdAtas)}</div>`;
+            }
+
+            document.getElementById('prev-ttd-nama').textContent = signatory.namaUpper;
+            document.getElementById('prev-ttd-nip').textContent = signatory.nip ? `NIP. ${signatory.nip}` : '';
+        }
+
+        function isiContohSesuaiJenis() {
+            const jenisSaatIni = document.getElementById('input-jenis-surat').value;
+
+            if (jenisSaatIni === 'SKD') {
+                document.getElementById('input-penandatangan').value = 'kasi_pelayanan';
+                document.getElementById('input-nama').value = 'Heru Wahyudi';
+                document.getElementById('input-ttl').value = 'Tarakan, 01-01-1982';
+                document.getElementById('input-jk').value = 'Laki-laki';
+                document.getElementById('input-agama').value = 'Islam';
+                document.getElementById('input-wn').value = 'Indonesia';
+                document.getElementById('input-pekerjaan').value = 'Karyawan Swasta';
+                document.getElementById('input-nik').value = '6473030101820021';
+                document.getElementById('input-alamat').value = 'JL. Agathis RT. 005, Kelurahan Karang Harapan, Kecamatan Tarakan Barat, Kota Tarakan Provinsi Kalimantan Utara';
+                document.getElementById('input-status-domisili').value = 'WNI Pendatang';
+                document.getElementById('input-alamat-domisili').value = 'JL. Handasa RT. 006 Desa Bunyu Timur';
+                document.getElementById('input-keperluan').value = 'Untuk Administrasi Pekerjaan';
+                document.getElementById('toggle-camat').checked = false;
+            } else if (jenisSaatIni === 'SKP') {
+                document.getElementById('input-penandatangan').value = 'kasi_pelayanan';
+                document.getElementById('input-nama').value = 'Yulianus Londong';
+                document.getElementById('input-ttl').value = 'Bunyu, 11-07-1986';
+                document.getElementById('input-nik').value = '6404121107860002';
+                document.getElementById('input-kk').value = '6404120903120002';
+                document.getElementById('input-jk').value = 'Laki-laki';
+                document.getElementById('input-agama').value = 'Kristen';
+                document.getElementById('input-alamat').value = 'JL. Serdang RT. 012 Desa Bunyu Timur';
+                document.getElementById('input-pekerjaan').value = 'Tidak/Belum Bekerja';
+                document.getElementById('input-keperluan').value = 'Perubahan data Kartu Keluarga yang bersangkutan di Dinas Kependudukan dan Pencatatan Sipil';
+                document.getElementById('toggle-camat').checked = false;
+            } else if (jenisSaatIni === 'SKBPM') {
+                document.getElementById('input-penandatangan').value = 'sekdes';
+                document.getElementById('input-nama').value = 'Rika Nur Fadila';
+                document.getElementById('input-ttl').value = 'Bunyu, 17-08-2003';
+                document.getElementById('input-jk').value = 'Perempuan';
+                document.getElementById('input-agama').value = 'Islam';
+                document.getElementById('input-wn').value = 'Indonesia';
+                document.getElementById('input-nik').value = '6404125708030003';
+                document.getElementById('input-pekerjaan').value = 'BELUM/TIDAK BEKERJA';
+                document.getElementById('input-alamat').value = 'Jl. Handasa, RT.004/-, Desa Bunyu Timur';
+                document.getElementById('input-keperluan').value = 'Melengkapi Administrasi Nikah';
+                document.getElementById('toggle-camat').checked = false;
+            } else if (jenisSaatIni === 'SKN') {
+                document.getElementById('input-penandatangan').value = 'kades';
+                document.getElementById('input-nama').value = 'Sarifah Muhammad';
+                document.getElementById('input-jk').value = 'Perempuan';
+                document.getElementById('input-ttl').value = 'Bunyu, 23-08-1997';
+                document.getElementById('input-wn').value = 'WNI';
+                document.getElementById('input-agama').value = 'Islam';
+                document.getElementById('input-pekerjaan').value = 'Swasta';
+                document.getElementById('input-alamat').value = 'JL. Handasa RT. 004 Desa Bunyu Timur';
+                document.getElementById('input-skn-status').value = 'Belum Kawin';
+                document.getElementById('input-skn-bin').value = 'Muhammad A';
+                document.getElementById('input-skn-ket-pria').value = '-';
+                document.getElementById('input-skn-ket-wanita').value = '-';
+                document.getElementById('input-ayah-nama').value = 'Muhammad A';
+                document.getElementById('input-ayah-ttl').value = 'Balikpapan, 10-10-1960';
+                document.getElementById('input-ayah-wn').value = 'WNI';
+                document.getElementById('input-ayah-agama').value = 'Islam';
+                document.getElementById('input-ayah-pekerjaan').value = 'Tidak Bekerja';
+                document.getElementById('input-ayah-alamat').value = 'JL. Handasa RT. 004 Desa Bunyu Timur';
+                document.getElementById('input-ibu-nama').value = 'Endang Fatmawati Lestari (Alm)';
+                document.getElementById('input-ibu-ttl').value = '-';
+                document.getElementById('input-ibu-wn').value = '-';
+                document.getElementById('input-ibu-agama').value = '-';
+                document.getElementById('input-ibu-pekerjaan').value = '-';
+                document.getElementById('input-ibu-alamat').value = '-';
+                document.getElementById('toggle-camat').checked = false;
+            } else if (jenisSaatIni === 'SKM') {
+                document.getElementById('input-penandatangan').value = 'kasi_pelayanan';
+                document.getElementById('input-nama').value = 'Nurhayati';
+                document.getElementById('input-nik').value = '640412650670002';
+                document.getElementById('input-jk').value = 'Perempuan';
+                document.getElementById('input-alamat').value = 'JL. Handasa 006 Desa Bunyu Timur';
+                document.getElementById('input-agama').value = 'Islam';
+                document.getElementById('input-ttl').value = 'Tanjung Palas, 25-06-1970';
+                document.getElementById('input-skm-hari-tgl').value = 'Jumat, 10-04-2026';
+                document.getElementById('input-skm-waktu').value = '12:30 Wita';
+                document.getElementById('input-skm-tempat').value = 'Di Rumah';
+                document.getElementById('input-skm-sebab').value = 'Sakit';
+                document.getElementById('input-skm-saksi-nama').value = 'Jalaluddin';
+                document.getElementById('input-skm-saksi-nik').value = '6404122311640002';
+                document.getElementById('input-skm-saksi-hubungan').value = 'Suami';
+                document.getElementById('input-skm-saksi-alamat').value = 'JL. Handasa 006 Desa Bunyu Timur';
+                document.getElementById('toggle-camat').checked = false;
+            } else if (jenisSaatIni === 'SKPK') {
+                document.getElementById('input-kk').value = '';
+                document.getElementById('input-nik').value = '';
+                document.getElementById('input-nama').value = '';
+                document.getElementById('input-ttl').value = '';
+                document.getElementById('input-jk').value = 'Laki-laki';
+                document.getElementById('input-agama').value = 'Islam';
+                document.getElementById('input-pekerjaan').value = '';
+                document.getElementById('input-alamat').value = '';
+                document.getElementById('input-skpk-kepala-kk').value = '';
+                document.getElementById('input-skpk-nik-pemohon').value = '';
+                document.getElementById('input-skpk-nama-pemohon').value = '';
+                document.getElementById('input-skpk-rt-asal').value = '';
+                document.getElementById('input-skpk-alamat-tujuan').value = '';
+                document.getElementById('input-skpk-rt-tujuan').value = '';
+                document.getElementById('input-skpk-desa-tujuan').value = '';
+                document.getElementById('input-skpk-kec-tujuan').value = '';
+                document.getElementById('input-skpk-kab-tujuan').value = '';
+                document.getElementById('input-skpk-prov-tujuan').value = '';
+                document.getElementById('input-skpk-kodepos-tujuan').value = '';
+                document.getElementById('input-skpk-telp-tujuan').value = '';
+                document.getElementById('input-keperluan').value = '';
+                skpkAnggotaItems = [];
+                renderSkpkAnggotaForm();
+                document.getElementById('toggle-camat').checked = true;
+            } else {
+                document.getElementById('input-penandatangan').value = 'kades';
+                document.getElementById('input-nama').value = 'Rosdiana';
+                document.getElementById('input-ttl').value = 'Tanjung Selor, 03-09-1973';
+                document.getElementById('input-jk').value = 'Perempuan';
+                document.getElementById('input-kk').value = '6501102309190001';
+                document.getElementById('input-nik').value = '6404124309740004';
+                document.getElementById('input-wn').value = 'Indonesia';
+                document.getElementById('input-pekerjaan').value = 'Mengurus Rumah Tangga';
+                document.getElementById('input-alamat').value = 'JL. Telaga 17 RT. 018 Desa Bunyu Timur';
+                document.getElementById('input-nama-usaha').value = 'Warung Sembako Mandiri';
+                document.getElementById('input-keperluan').value = JENIS_SURAT_META[jenisSaatIni].defaultKeperluan;
+                document.getElementById('toggle-camat').checked = true;
+            }
+
+            syncFormVisibilityByJenis(jenisSaatIni, true);
+            updatePreview();
+            showToast(`Contoh data ${jenisSaatIni} dimuat.`, 'info');
+        }
+
+        function resetFormToNew() {
+            editingRecordId = null;
+            document.getElementById('edit-mode-banner').classList.add('hidden');
+            document.getElementById('mode-form-label').textContent = 'Mode: Buat Surat Baru (Otomatis Sinkron Agenda)';
+
+            const jenisAktif = document.getElementById('input-jenis-surat').value || 'SKTM';
+            document.getElementById('input-no-urut').value = getNextNoUrutByJenis(jenisAktif);
+            document.getElementById('input-tanggal-surat').value = getTodayISODate();
+            document.getElementById('input-nama').value = '';
+            document.getElementById('input-ttl').value = '';
+            document.getElementById('input-jk').value = 'Laki-laki';
+            document.getElementById('input-kk').value = '';
+            document.getElementById('input-nik').value = '';
+            document.getElementById('input-agama').value = 'Islam';
+            document.getElementById('input-wn').value = 'Indonesia';
+            document.getElementById('input-pekerjaan').value = '';
+            document.getElementById('input-alamat').value = '';
+            document.getElementById('input-alamat-domisili').value = '';
+            document.getElementById('input-nama-usaha').value = '';
+            document.getElementById('input-keperluan').value = JENIS_SURAT_META[jenisAktif]?.defaultKeperluan || '';
+            document.getElementById('toggle-camat').checked = true;
+
+            document.getElementById('input-skpk-kepala-kk').value = '';
+            document.getElementById('input-skpk-nik-pemohon').value = '';
+            document.getElementById('input-skpk-nama-pemohon').value = '';
+            document.getElementById('input-skpk-rt-asal').value = '';
+            document.getElementById('input-skpk-alamat-tujuan').value = '';
+            document.getElementById('input-skpk-rt-tujuan').value = '';
+            document.getElementById('input-skpk-desa-tujuan').value = '';
+            document.getElementById('input-skpk-kec-tujuan').value = '';
+            document.getElementById('input-skpk-kab-tujuan').value = '';
+            document.getElementById('input-skpk-prov-tujuan').value = '';
+            document.getElementById('input-skpk-kodepos-tujuan').value = '';
+            document.getElementById('input-skpk-telp-tujuan').value = '';
+            skpkAnggotaItems = [];
+            syncFormVisibilityByJenis(jenisAktif, true);
+            updatePreview();
+        }
+
+        // =========================================================================
+        // 5. SIMPAN KE BUKU AGENDA & CLOUD + NAVIGASI TAB
+        // =========================================================================
+        function simpanDanSinkronSurat(cetakSetelahSimpan = false) {
+            const jenisSurat = document.getElementById('input-jenis-surat').value;
+            const meta = JENIS_SURAT_META[jenisSurat] || JENIS_SURAT_META.SKTM;
+            const kepalaKkRaw = document.getElementById('input-skpk-kepala-kk')?.value.trim() || '';
+            const nama = jenisSurat === 'SKPK'
+                ? kepalaKkRaw
+                : document.getElementById('input-nama').value.trim();
+
+            if (!nama) {
+                if (jenisSurat === 'SKPK') {
+                    showToast('Nama Kepala Keluarga wajib diisi terlebih dahulu.', 'error');
+                    document.getElementById('input-skpk-kepala-kk').focus();
+                } else {
+                    showToast('Nama lengkap wajib diisi terlebih dahulu.', 'error');
+                    document.getElementById('input-nama').focus();
+                }
+                return;
+            }
+
+            let noUrut = document.getElementById('input-no-urut').value.trim() || getNextNoUrutByJenis(jenisSurat);
+            const tanggalSurat = document.getElementById('input-tanggal-surat').value || getTodayISODate();
+            const dateParts = parseDateParts(tanggalSurat);
+
+            // Cegah bentrok nomor urut pada jenis surat yang sama
+            if (!editingRecordId) {
+                const isConflict = agendaList.some(item =>
+                    (item.jenisSurat || 'SKTM') === jenisSurat &&
+                    String(item.noUrut).trim() === noUrut
+                );
+                if (isConflict) {
+                    noUrut = getNextNoUrutByJenis(jenisSurat);
+                    document.getElementById('input-no-urut').value = noUrut;
+                    showToast(`Nomor urut disesuaikan otomatis ke ${noUrut} (${jenisSurat}) agar tidak ganda.`, 'info');
+                }
+            }
+
+            const nomorLengkap = `${noUrut}/${settings.kodeDesa}/${meta.kode}/${dateParts.romanMonth}/${dateParts.year}`;
+            const rolePenandatangan = document.getElementById('input-penandatangan').value;
+            const signatory = getSignatoryDetails(rolePenandatangan);
+            const ttl = jenisSurat === 'SKPK' ? '-' : (document.getElementById('input-ttl').value.trim() || '-');
+            const nik = jenisSurat === 'SKPK' ? '-' : (document.getElementById('input-nik').value.trim() || '-');
+            const alamat = document.getElementById('input-alamat').value.trim() || '-';
+
+            const keperluanFinal = jenisSurat === 'SKN'
+                ? 'Persyaratan Administrasi Pernikahan (Model N1)'
+                : (jenisSurat === 'SKM'
+                    ? `Keterangan Kematian a.n. ${nama} (${document.getElementById('input-skm-hari-tgl').value || '-'})`
+                    : (jenisSurat === 'SKPK'
+                        ? `Pindah Keluar ke ${document.getElementById('input-skpk-desa-tujuan').value.trim() || document.getElementById('input-skpk-alamat-tujuan').value.trim() || '-'}`
+                        : (jenisSurat === 'SKBPM'
+                            ? (document.getElementById('input-keperluan').value.trim() || 'Belum Pernah Menikah')
+                            : (document.getElementById('input-keperluan').value.trim() || '-'))));
+
+            const payload = {
+                id: editingRecordId || `${jenisSurat}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                jenisSurat,
+                noUrut,
+                nomorLengkap,
+                tanggalSurat,
+                penandatanganRole: rolePenandatangan,
+                penandatanganNama: signatory.nama,
+                nama,
+                ttl,
+                jk: document.getElementById('input-jk').value,
+                kk: document.getElementById('input-kk').value.trim() || '-',
+                nik,
+                agama: document.getElementById('input-agama').value,
+                wn: document.getElementById('input-wn').value.trim() || 'Indonesia',
+                pekerjaan: document.getElementById('input-pekerjaan').value.trim() || '-',
+                alamat,
+                alamatDomisili: document.getElementById('input-alamat-domisili').value.trim(),
+                statusDomisili: document.getElementById('input-status-domisili').value,
+                namaUsaha: document.getElementById('input-nama-usaha').value.trim(),
+                keperluan: keperluanFinal,
+                tampilkanCamat: document.getElementById('toggle-camat').checked,
+                sknData: jenisSurat === 'SKN' ? {
+                    status: document.getElementById('input-skn-status').value,
+                    bin: document.getElementById('input-skn-bin').value,
+                    ketPria: document.getElementById('input-skn-ket-pria').value,
+                    ketWanita: document.getElementById('input-skn-ket-wanita').value,
+                    ayahNama: document.getElementById('input-ayah-nama').value,
+                    ayahTtl: document.getElementById('input-ayah-ttl').value,
+                    ayahWn: document.getElementById('input-ayah-wn').value,
+                    ayahAgama: document.getElementById('input-ayah-agama').value,
+                    ayahPekerjaan: document.getElementById('input-ayah-pekerjaan').value,
+                    ayahAlamat: document.getElementById('input-ayah-alamat').value,
+                    ibuNama: document.getElementById('input-ibu-nama').value,
+                    ibuTtl: document.getElementById('input-ibu-ttl').value,
+                    ibuWn: document.getElementById('input-ibu-wn').value,
+                    ibuAgama: document.getElementById('input-ibu-agama').value,
+                    ibuPekerjaan: document.getElementById('input-ibu-pekerjaan').value,
+                    ibuAlamat: document.getElementById('input-ibu-alamat').value
+                } : null,
+                skmData: jenisSurat === 'SKM' ? {
+                    hariTgl: document.getElementById('input-skm-hari-tgl').value.trim(),
+                    waktu: document.getElementById('input-skm-waktu').value.trim(),
+                    tempat: document.getElementById('input-skm-tempat').value.trim(),
+                    sebab: document.getElementById('input-skm-sebab').value.trim(),
+                    saksiNama: document.getElementById('input-skm-saksi-nama').value.trim(),
+                    saksiNik: document.getElementById('input-skm-saksi-nik').value.trim(),
+                    saksiHubungan: document.getElementById('input-skm-saksi-hubungan').value.trim(),
+                    saksiAlamat: document.getElementById('input-skm-saksi-alamat').value.trim()
+                } : null,
+                skpkData: jenisSurat === 'SKPK' ? {
+                    kepalaKk: document.getElementById('input-skpk-kepala-kk').value.trim(),
+                    nikPemohon: document.getElementById('input-skpk-nik-pemohon').value.trim(),
+                    namaPemohon: document.getElementById('input-skpk-nama-pemohon').value.trim(),
+                    rtAsal: document.getElementById('input-skpk-rt-asal').value.trim(),
+                    klasifikasi: document.getElementById('input-skpk-klasifikasi').value,
+                    alasan: document.getElementById('input-skpk-alasan').value,
+                    jenisPindah: document.getElementById('input-skpk-jenis-pindah').value,
+                    statusKkTinggal: document.getElementById('input-skpk-status-kk-tinggal').value,
+                    statusKk: document.getElementById('input-skpk-status-kk').value,
+                    alamatTujuan: document.getElementById('input-skpk-alamat-tujuan').value.trim(),
+                    rtTujuan: document.getElementById('input-skpk-rt-tujuan').value.trim(),
+                    desaTujuan: document.getElementById('input-skpk-desa-tujuan').value.trim(),
+                    kecTujuan: document.getElementById('input-skpk-kec-tujuan').value.trim(),
+                    kabTujuan: document.getElementById('input-skpk-kab-tujuan').value.trim(),
+                    provTujuan: document.getElementById('input-skpk-prov-tujuan').value.trim(),
+                    kodePosTujuan: document.getElementById('input-skpk-kodepos-tujuan').value.trim(),
+                    telpTujuan: document.getElementById('input-skpk-telp-tujuan').value.trim(),
+                    anggota: skpkAnggotaItems.map(a => ({ ...a }))
+                } : null,
+                updatedAt: new Date().toISOString()
+            };
+
+            const existingIdx = agendaList.findIndex(item => item.id === payload.id);
+            if (existingIdx >= 0) {
+                agendaList[existingIdx] = payload;
+            } else {
+                agendaList.unshift(payload);
+            }
+
+            saveLocalAgenda();
+            pushRecordToCloud(payload);
+            renderTabelAgenda();
+            updatePreview();
+
+            showToast(`Surat ${nomorLengkap} tersimpan ke Buku Pencatatan!`, 'success');
+
+            if (cetakSetelahSimpan) {
+                setTimeout(() => {
+                    cetakSuratLangsung();
+                }, 150);
+            } else if (!editingRecordId) {
+                document.getElementById('input-no-urut').value = getNextNoUrutByJenis(jenisSurat);
+                updatePreview();
+            }
+        }
+
+        function renderTabelAgenda() {
+            const tbody = document.getElementById('tbody-agenda');
+            const tbodyPrint = document.getElementById('tbody-register-print');
+            const badgeTotal = document.getElementById('badge-total-agenda');
+            const countInfo = document.getElementById('agenda-count-info');
+
+            if (badgeTotal) badgeTotal.textContent = agendaList.length;
+
+            const keyword = (document.getElementById('search-agenda')?.value || '').toLowerCase().trim();
+            const filterJenis = document.getElementById('filter-jenis')?.value || 'ALL';
+
+            const filtered = agendaList.filter(item => {
+                const matchJenis = filterJenis === 'ALL' || item.jenisSurat === filterJenis;
+                const haystack = `${item.nomorLengkap} ${item.nama} ${item.nik} ${item.keperluan} ${item.penandatanganNama}`.toLowerCase();
+                const matchKeyword = !keyword || haystack.includes(keyword);
+                return matchJenis && matchKeyword;
+            });
+
+            if (countInfo) countInfo.textContent = `${filtered.length} surat`;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="py-8 px-4 text-center text-slate-400 text-xs">
+                            Belum ada data surat tercatat untuk filter ini.
+                        </td>
+                    </tr>
+                `;
+                if (tbodyPrint) tbodyPrint.innerHTML = '';
+                return;
+            }
+
+            const badgeColorMap = {
+                SKTM: 'bg-amber-100 text-amber-800 border-amber-200',
+                SKD: 'bg-sky-100 text-sky-800 border-sky-200',
+                SKP: 'bg-purple-100 text-purple-800 border-purple-200',
+                SKBPM: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+                SKN: 'bg-rose-100 text-rose-800 border-rose-200',
+                SKM: 'bg-slate-200 text-slate-800 border-slate-300',
+                SKPK: 'bg-orange-100 text-orange-800 border-orange-200',
+                SKU: 'bg-emerald-100 text-emerald-800 border-emerald-200'
+            };
+
+            tbody.innerHTML = filtered.map(item => {
+                const badgeColor = badgeColorMap[item.jenisSurat] || 'bg-slate-100 text-slate-800 border-slate-200';
+                return `
+                    <tr class="hover:bg-slate-50/90 transition">
+                        <td class="py-3 px-3.5 whitespace-nowrap">
+                            <span class="font-mono font-bold text-slate-800 mr-1.5">${escapeHtml(item.noUrut)}</span>
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${badgeColor}">${escapeHtml(item.jenisSurat)}</span>
+                        </td>
+                        <td class="py-3 px-3.5 font-mono text-xs text-slate-700 whitespace-nowrap">${escapeHtml(item.nomorLengkap)}</td>
+                        <td class="py-3 px-3.5 text-xs text-slate-600 whitespace-nowrap">${escapeHtml(formatTanggalIndo(item.tanggalSurat))}</td>
+                        <td class="py-3 px-3.5 font-semibold text-slate-800">${escapeHtml(item.nama)}</td>
+                        <td class="py-3 px-3.5 font-mono text-xs text-slate-600">${escapeHtml(item.nik || '-')}</td>
+                        <td class="py-3 px-3.5 text-xs text-slate-600 max-w-xs truncate" title="${escapeHtml(item.keperluan)}">${escapeHtml(item.keperluan)}</td>
+                        <td class="py-3 px-3.5 text-xs text-slate-700 whitespace-nowrap">${escapeHtml(item.penandatanganNama || '-')}</td>
+                        <td class="py-3 px-3.5 text-center whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1">
+                                <button type="button" onclick="muatArsipKeEditor('${escapeHtml(item.id)}', false)" class="p-1.5 rounded-lg text-sky-700 hover:bg-sky-50 transition cursor-pointer" title="Lihat / Edit Surat">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button type="button" onclick="muatArsipKeEditor('${escapeHtml(item.id)}', true)" class="p-1.5 rounded-lg text-emerald-700 hover:bg-emerald-50 transition cursor-pointer" title="Cetak Ulang F4">
+                                    <i class="fa-solid fa-print"></i>
+                                </button>
+                                <button type="button" onclick="konfirmasiHapusArsip('${escapeHtml(item.id)}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Hapus Arsip">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            if (tbodyPrint) {
+                tbodyPrint.innerHTML = filtered.map((item, index) => `
+                    <tr>
+                        <td style="border: 1px solid #000; padding: 4px; text-align: center;">${index + 1}</td>
+                        <td style="border: 1px solid #000; padding: 4px;">${escapeHtml(item.nomorLengkap)}</td>
+                        <td style="border: 1px solid #000; padding: 4px;">${escapeHtml(formatTanggalIndo(item.tanggalSurat))}</td>
+                        <td style="border: 1px solid #000; padding: 4px;">${escapeHtml(item.nama)}</td>
+                        <td style="border: 1px solid #000; padding: 4px;">${escapeHtml(item.nik || '-')}</td>
+                        <td style="border: 1px solid #000; padding: 4px;">${escapeHtml(item.keperluan)}</td>
+                        <td style="border: 1px solid #000; padding: 4px;">${escapeHtml(item.penandatanganNama || '-')}</td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        function muatArsipKeEditor(recordId, langsungCetak = false) {
+            const record = agendaList.find(item => item.id === recordId);
+            if (!record) return;
+
+            editingRecordId = record.id;
+            document.getElementById('edit-mode-banner').classList.remove('hidden');
+            document.getElementById('edit-mode-nomor').textContent = record.nomorLengkap;
+            document.getElementById('mode-form-label').textContent = 'Mode: Edit Arsip Tersimpan';
+
+            document.getElementById('input-jenis-surat').value = record.jenisSurat || 'SKTM';
+            document.getElementById('input-no-urut').value = record.noUrut || '001';
+            document.getElementById('input-tanggal-surat').value = record.tanggalSurat || getTodayISODate();
+            document.getElementById('input-penandatangan').value = record.penandatanganRole || 'kades';
+            document.getElementById('input-nama').value = record.nama || '';
+            document.getElementById('input-ttl').value = record.ttl || '';
+            document.getElementById('input-jk').value = record.jk || 'Laki-laki';
+            document.getElementById('input-kk').value = record.kk === '-' ? '' : (record.kk || '');
+            document.getElementById('input-nik').value = record.nik === '-' ? '' : (record.nik || '');
+            document.getElementById('input-agama').value = record.agama || 'Islam';
+            document.getElementById('input-wn').value = record.wn || 'Indonesia';
+            document.getElementById('input-pekerjaan').value = record.pekerjaan === '-' ? '' : (record.pekerjaan || '');
+            document.getElementById('input-alamat').value = record.alamat === '-' ? '' : (record.alamat || '');
+            document.getElementById('input-alamat-domisili').value = record.alamatDomisili || '';
+            document.getElementById('input-status-domisili').value = record.statusDomisili || 'WNI Pendatang';
+            document.getElementById('input-nama-usaha').value = record.namaUsaha || '';
+            document.getElementById('input-keperluan').value = record.keperluan || '';
+            document.getElementById('toggle-camat').checked = record.tampilkanCamat !== false;
+
+            if (record.jenisSurat === 'SKN' && record.sknData) {
+                document.getElementById('input-skn-status').value = record.sknData.status || 'Belum Kawin';
+                document.getElementById('input-skn-bin').value = record.sknData.bin || '';
+                document.getElementById('input-skn-ket-pria').value = record.sknData.ketPria || '-';
+                document.getElementById('input-skn-ket-wanita').value = record.sknData.ketWanita || '-';
+                document.getElementById('input-ayah-nama').value = record.sknData.ayahNama || '';
+                document.getElementById('input-ayah-ttl').value = record.sknData.ayahTtl || '';
+                document.getElementById('input-ayah-wn').value = record.sknData.ayahWn || 'WNI';
+                document.getElementById('input-ayah-agama').value = record.sknData.ayahAgama || 'Islam';
+                document.getElementById('input-ayah-pekerjaan').value = record.sknData.ayahPekerjaan || '';
+                document.getElementById('input-ayah-alamat').value = record.sknData.ayahAlamat || '';
+                document.getElementById('input-ibu-nama').value = record.sknData.ibuNama || '';
+                document.getElementById('input-ibu-ttl').value = record.sknData.ibuTtl || '-';
+                document.getElementById('input-ibu-wn').value = record.sknData.ibuWn || '-';
+                document.getElementById('input-ibu-agama').value = record.sknData.ibuAgama || '-';
+                document.getElementById('input-ibu-pekerjaan').value = record.sknData.ibuPekerjaan || '-';
+                document.getElementById('input-ibu-alamat').value = record.sknData.ibuAlamat || '-';
+            }
+
+            if (record.jenisSurat === 'SKM' && record.skmData) {
+                document.getElementById('input-skm-hari-tgl').value = record.skmData.hariTgl || '';
+                document.getElementById('input-skm-waktu').value = record.skmData.waktu || '';
+                document.getElementById('input-skm-tempat').value = record.skmData.tempat || '';
+                document.getElementById('input-skm-sebab').value = record.skmData.sebab || '';
+                document.getElementById('input-skm-saksi-nama').value = record.skmData.saksiNama || '';
+                document.getElementById('input-skm-saksi-nik').value = record.skmData.saksiNik || '';
+                document.getElementById('input-skm-saksi-hubungan').value = record.skmData.saksiHubungan || '';
+                document.getElementById('input-skm-saksi-alamat').value = record.skmData.saksiAlamat || '';
+            }
+
+            if (record.jenisSurat === 'SKPK' && record.skpkData) {
+                document.getElementById('input-skpk-kepala-kk').value = record.skpkData.kepalaKk || '';
+                document.getElementById('input-skpk-nik-pemohon').value = record.skpkData.nikPemohon || '';
+                document.getElementById('input-skpk-nama-pemohon').value = record.skpkData.namaPemohon || '';
+                document.getElementById('input-skpk-rt-asal').value = record.skpkData.rtAsal || '';
+                document.getElementById('input-skpk-klasifikasi').value = record.skpkData.klasifikasi || '4';
+                document.getElementById('input-skpk-alasan').value = record.skpkData.alasan || '1';
+                document.getElementById('input-skpk-jenis-pindah').value = record.skpkData.jenisPindah || '2';
+                document.getElementById('input-skpk-status-kk-tinggal').value = record.skpkData.statusKkTinggal || '3';
+                document.getElementById('input-skpk-status-kk').value = record.skpkData.statusKk || '2';
+                document.getElementById('input-skpk-alamat-tujuan').value = record.skpkData.alamatTujuan || '';
+                document.getElementById('input-skpk-rt-tujuan').value = record.skpkData.rtTujuan || '';
+                document.getElementById('input-skpk-desa-tujuan').value = record.skpkData.desaTujuan || '';
+                document.getElementById('input-skpk-kec-tujuan').value = record.skpkData.kecTujuan || '';
+                document.getElementById('input-skpk-kab-tujuan').value = record.skpkData.kabTujuan || '';
+                document.getElementById('input-skpk-prov-tujuan').value = record.skpkData.provTujuan || '';
+                document.getElementById('input-skpk-kodepos-tujuan').value = record.skpkData.kodePosTujuan || '';
+                document.getElementById('input-skpk-telp-tujuan').value = record.skpkData.telpTujuan || '';
+                skpkAnggotaItems = Array.isArray(record.skpkData.anggota) && record.skpkData.anggota.length > 0
+                    ? record.skpkData.anggota.map(a => ({ ...a }))
+                    : [];
+            }
+
+            syncFormVisibilityByJenis(record.jenisSurat || 'SKTM', true);
+            updatePreview();
+            switchTab('buat-surat');
+
+            if (langsungCetak) {
+                setTimeout(() => cetakSuratLangsung(), 150);
+            }
+        }
+
+        function konfirmasiHapusArsip(recordId) {
+            const record = agendaList.find(item => item.id === recordId);
+            if (!record) return;
+
+            openConfirmModal(
+                'Hapus Arsip Surat',
+                `Apakah Anda yakin ingin menghapus surat nomor ${record.nomorLengkap} atas nama ${record.nama}?`,
+                () => {
+                    agendaList = agendaList.filter(item => item.id !== recordId);
+                    saveLocalAgenda();
+                    deleteRecordFromCloud(recordId);
+                    renderTabelAgenda();
+                    if (editingRecordId === recordId) {
+                        resetFormToNew();
+                    }
+                    showToast('Arsip surat berhasil dihapus.', 'success');
+                }
+            );
+        }
+
+        function switchTab(tabName) {
+            const tabs = ['buat-surat', 'buku-agenda', 'pengaturan'];
+            tabs.forEach(t => {
+                const section = document.getElementById(`tab-${t}`);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (!section || !btn) return;
+
+                if (t === tabName) {
+                    section.classList.remove('hidden');
+                    btn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-emerald-900 shadow-sm transition cursor-pointer';
+                } else {
+                    section.classList.add('hidden');
+                    btn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-emerald-100 hover:text-white transition cursor-pointer';
+                }
+            });
+        }
+
+        // =========================================================================
+        // 6. PENGATURAN DESA, BACKUP/RESTORE JSON & EKSPOR CSV
+        // =========================================================================
+        function applySettingsToUI() {
+            document.getElementById('prev-kop-kabupaten').textContent = settings.kabupaten;
+            document.getElementById('prev-kop-kecamatan').textContent = settings.kecamatan;
+            document.getElementById('prev-kop-desa').textContent = settings.desa;
+            document.getElementById('prev-kop-alamat').textContent = settings.alamatDesa;
+
+            document.getElementById('set-kode-desa').value = settings.kodeDesa;
+            document.getElementById('set-kabupaten').value = settings.kabupaten;
+            document.getElementById('set-kecamatan').value = settings.kecamatan;
+            document.getElementById('set-desa').value = settings.desa;
+            document.getElementById('set-alamat-desa').value = settings.alamatDesa;
+            document.getElementById('set-kades-nama').value = settings.kadesNama;
+            document.getElementById('set-kades-nip').value = settings.kadesNip || '';
+            document.getElementById('set-sekdes-nama').value = settings.sekdesNama;
+            document.getElementById('set-kasipel-nama').value = settings.kasipelNama;
+            document.getElementById('set-kasipem-nama').value = settings.kasipemNama;
+            document.getElementById('input-cloud-sync-code').value = cloudSyncCode;
+
+            // Terapkan logo kop surat (kustom atau bawaan SVG Bulungan)
+            const prevLogoImg = document.getElementById('prev-kop-logo-img');
+            const prevLogoSvg = document.getElementById('prev-kop-logo-svg');
+            const setLogoPreviewImg = document.getElementById('set-logo-preview-img');
+            const setLogoPreviewDefault = document.getElementById('set-logo-preview-default');
+            const setLogoBadge = document.getElementById('set-logo-status-badge');
+
+            if (settings.customLogoDataUrl) {
+                if (prevLogoImg) {
+                    prevLogoImg.src = settings.customLogoDataUrl;
+                    prevLogoImg.style.display = 'block';
+                }
+                if (prevLogoSvg) prevLogoSvg.style.display = 'none';
+                if (setLogoPreviewImg) {
+                    setLogoPreviewImg.src = settings.customLogoDataUrl;
+                    setLogoPreviewImg.classList.remove('hidden');
+                }
+                if (setLogoPreviewDefault) setLogoPreviewDefault.classList.add('hidden');
+                if (setLogoBadge) {
+                    setLogoBadge.textContent = 'Logo Kustom Terpasang';
+                    setLogoBadge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800';
+                }
+            } else {
+                if (prevLogoImg) {
+                    prevLogoImg.src = '';
+                    prevLogoImg.style.display = 'none';
+                }
+                if (prevLogoSvg) prevLogoSvg.style.display = 'block';
+                if (setLogoPreviewImg) {
+                    setLogoPreviewImg.src = '';
+                    setLogoPreviewImg.classList.add('hidden');
+                }
+                if (setLogoPreviewDefault) setLogoPreviewDefault.classList.remove('hidden');
+                if (setLogoBadge) {
+                    setLogoBadge.textContent = 'Logo Bawaan (Kab. Bulungan)';
+                    setLogoBadge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+                }
+            }
+
+            // Perbarui label dropdown pejabat
+            const selectTtd = document.getElementById('input-penandatangan');
+            if (selectTtd && selectTtd.options.length >= 4) {
+                selectTtd.options[0].textContent = `Kepala Desa — ${settings.kadesNama}`;
+                selectTtd.options[1].textContent = `Sekretaris Desa — ${settings.sekdesNama} (a.n. Kepala Desa)`;
+                selectTtd.options[2].textContent = `Kasi Pelayanan — ${settings.kasipelNama} (a.n. Kepala Desa)`;
+                selectTtd.options[3].textContent = `Kasi Pemerintahan — ${settings.kasipemNama} (a.n. Kepala Desa)`;
+            }
+        }
+
+        function simpanPengaturan() {
+            settings.kodeDesa = document.getElementById('set-kode-desa').value.trim() || DEFAULT_SETTINGS.kodeDesa;
+            settings.kabupaten = document.getElementById('set-kabupaten').value.trim() || DEFAULT_SETTINGS.kabupaten;
+            settings.kecamatan = document.getElementById('set-kecamatan').value.trim() || DEFAULT_SETTINGS.kecamatan;
+            settings.desa = document.getElementById('set-desa').value.trim() || DEFAULT_SETTINGS.desa;
+            settings.alamatDesa = document.getElementById('set-alamat-desa').value.trim() || DEFAULT_SETTINGS.alamatDesa;
+            settings.kadesNama = document.getElementById('set-kades-nama').value.trim() || DEFAULT_SETTINGS.kadesNama;
+            settings.kadesNip = document.getElementById('set-kades-nip').value.trim();
+            settings.sekdesNama = document.getElementById('set-sekdes-nama').value.trim() || DEFAULT_SETTINGS.sekdesNama;
+            settings.kasipelNama = document.getElementById('set-kasipel-nama').value.trim() || DEFAULT_SETTINGS.kasipelNama;
+            settings.kasipemNama = document.getElementById('set-kasipem-nama').value.trim() || DEFAULT_SETTINGS.kasipemNama;
+
+            localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+            applySettingsToUI();
+            updatePreview();
+            showToast('Pengaturan desa berhasil disimpan.', 'success');
+        }
+
+        function triggerLogoUpload() {
+            const input = document.getElementById('set-logo-file-input');
+            if (input) {
+                input.value = '';
+                input.click();
+            }
+        }
+
+        function handleLogoUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            if (file.size > 2 * 1024 * 1024) {
+                showToast('Ukuran file logo maksimal 2 MB.', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                settings.customLogoDataUrl = e.target.result || '';
+                localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+                applySettingsToUI();
+                updatePreview();
+                showToast('Logo kop surat kustom berhasil dipasang.', 'success');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetLogoDefault() {
+            settings.customLogoDataUrl = '';
+            localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+            applySettingsToUI();
+            updatePreview();
+            showToast('Logo kop surat dikembalikan ke lambang Kabupaten Bulungan.', 'info');
+        }
+
+        function unduhBackupJSON() {
+            const backupObj = {
+                app: 'SIPADESA_BUNYU_TIMUR',
+                exportedAt: new Date().toISOString(),
+                settings,
+                agendaList
+            };
+            const blob = new Blob([JSON.stringify(backupObj, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Backup_SIPADESA_BunyuTimur_${getTodayISODate()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('File Backup (.JSON) berhasil diunduh.', 'success');
+        }
+
+        function triggerRestoreJSON() {
+            const input = document.getElementById('restore-file-input');
+            input.value = '';
+            input.click();
+        }
+
+        function handleRestoreFileSelected(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed || !Array.isArray(parsed.agendaList)) {
+                        showToast('Format file backup JSON tidak valid.', 'error');
+                        return;
+                    }
+                    pendingRestorePayload = parsed;
+                    document.getElementById('restore-summary-text').textContent = `Ditemukan ${parsed.agendaList.length} arsip surat dalam file cadangan.`;
+                    const modal = document.getElementById('modal-restore');
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                } catch (err) {
+                    showToast('Gagal membaca file JSON.', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function eksekusiRestoreJSON(mode) {
+            if (!pendingRestorePayload) return;
+
+            if (mode === 'replace') {
+                agendaList = [...pendingRestorePayload.agendaList];
+            } else {
+                const mapById = new Map();
+                agendaList.forEach(item => mapById.set(item.id, item));
+                pendingRestorePayload.agendaList.forEach(item => {
+                    if (item && item.id) mapById.set(item.id, item);
+                });
+                agendaList = Array.from(mapById.values());
+            }
+
+            if (pendingRestorePayload.settings) {
+                settings = { ...DEFAULT_SETTINGS, ...pendingRestorePayload.settings };
+                localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+                applySettingsToUI();
+            }
+
+            saveLocalAgenda();
+            agendaList.forEach(item => pushRecordToCloud(item));
+            renderTabelAgenda();
+
+            const jenisAktif = document.getElementById('input-jenis-surat').value;
+            document.getElementById('input-no-urut').value = getNextNoUrutByJenis(jenisAktif);
+            updatePreview();
+
+            closeRestoreModal();
+            showToast(`Data berhasil dipulihkan (${agendaList.length} total surat).`, 'success');
+        }
+
+        function closeRestoreModal() {
+            pendingRestorePayload = null;
+            const modal = document.getElementById('modal-restore');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function eksporCSV() {
+            if (agendaList.length === 0) {
+                showToast('Belum ada data di Buku Pencatatan untuk diekspor.', 'error');
+                return;
+            }
+
+            const headers = ['No Urut', 'Jenis Surat', 'Nomor Surat Lengkap', 'Tanggal Surat', 'Nama Pemohon', 'NIK', 'No KK', 'Jenis Kelamin', 'Alamat', 'Keperluan', 'Penandatangan'];
+            const rows = agendaList.map(item => [
+                item.noUrut,
+                item.jenisSurat,
+                item.nomorLengkap,
+                item.tanggalSurat,
+                item.nama,
+                `'${item.nik || '-'}`,
+                `'${item.kk || '-'}`,
+                item.jk,
+                item.alamat,
+                item.keperluan,
+                item.penandatanganNama
+            ].map(val => `"${String(val || '').replace(/"/g, '""')}"`).join(','));
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Buku_Agenda_Surat_BunyuTimur_${getTodayISODate()}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('File CSV / Excel berhasil diunduh.', 'success');
+        }
+
+        // =========================================================================
+        // 7. PENCETAKAN F4 & BUKU REGISTER
+        // =========================================================================
+        function cetakSuratLangsung() {
+            document.body.classList.remove('print-register-mode');
+            document.body.classList.add('print-surat-mode');
+            window.print();
+        }
+
+        function cetakBukuRegister() {
+            document.getElementById('register-print-subtitle').textContent = `Dicetak pada: ${formatTanggalIndo(getTodayISODate())} • Total: ${agendaList.length} Surat`;
+            document.body.classList.remove('print-surat-mode');
+            document.body.classList.add('print-register-mode');
+            window.print();
+        }
+
+        // =========================================================================
+        // 8. TOAST & MODAL KONFIRMASI KUSTOM
+        // =========================================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const colors = {
+                success: 'bg-emerald-800 text-white border-emerald-600',
+                error: 'bg-rose-700 text-white border-rose-500',
+                info: 'bg-slate-800 text-white border-slate-600'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto border px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 transition-all ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check' : type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-info'}"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            const modal = document.getElementById('modal-confirm');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+
+            const okBtn = document.getElementById('confirm-ok-btn');
+            const newBtn = okBtn.cloneNode(true);
+            okBtn.parentNode.replaceChild(newBtn, okBtn);
+
+            newBtn.addEventListener('click', () => {
+                closeConfirmModal();
+                if (typeof onConfirm === 'function') onConfirm();
+            });
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('modal-confirm');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Ekspos seluruh fungsi ke global window untuk event handler HTML
+        window.switchTab = switchTab;
+        window.handleJenisSuratChange = handleJenisSuratChange;
+        window.updatePreview = updatePreview;
+        window.setTanggalHariIni = setTanggalHariIni;
+        window.isiContohSesuaiJenis = isiContohSesuaiJenis;
+        window.resetFormToNew = resetFormToNew;
+        window.simpanDanSinkronSurat = simpanDanSinkronSurat;
+        window.cetakSuratLangsung = cetakSuratLangsung;
+        window.cetakBukuRegister = cetakBukuRegister;
+        window.renderTabelAgenda = renderTabelAgenda;
+        window.muatArsipKeEditor = muatArsipKeEditor;
+        window.konfirmasiHapusArsip = konfirmasiHapusArsip;
+        window.simpanPengaturan = simpanPengaturan;
+        window.triggerLogoUpload = triggerLogoUpload;
+        window.handleLogoUpload = handleLogoUpload;
+        window.resetLogoDefault = resetLogoDefault;
+        window.unduhBackupJSON = unduhBackupJSON;
+        window.triggerRestoreJSON = triggerRestoreJSON;
+        window.handleRestoreFileSelected = handleRestoreFileSelected;
+        window.eksekusiRestoreJSON = eksekusiRestoreJSON;
+        window.closeRestoreModal = closeRestoreModal;
+        window.eksporCSV = eksporCSV;
+        window.closeConfirmModal = closeConfirmModal;
+        window.terapkanKodeSyncCloud = terapkanKodeSyncCloud;
+        window.salinKodeSyncCloud = salinKodeSyncCloud;
+        window.tambahAnggotaPindah = tambahAnggotaPindah;
+        window.hapusAnggotaPindah = hapusAnggotaPindah;
+        window.updateAnggotaPindah = updateAnggotaPindah;
+
+        // =========================================================================
+        // 9. INISIALISASI SAAT HALAMAN DIMUAT
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadLocalData();
+            applySettingsToUI();
+
+            document.getElementById('input-tanggal-surat').value = getTodayISODate();
+            document.getElementById('input-no-urut').value = getNextNoUrutByJenis('SKTM');
+            document.getElementById('input-keperluan').value = JENIS_SURAT_META.SKTM.defaultKeperluan;
+
+            syncFormVisibilityByJenis('SKTM', true);
+            updatePreview();
+            renderTabelAgenda();
+            initCloudSync();
+        });
+    </script>
+</body>
+</html>
