@@ -800,9 +800,17 @@
 
             <!-- Pengaturan Kop & Pejabat -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
-                <div class="border-b border-slate-100 pb-3">
-                    <h2 class="text-lg font-bold text-slate-800">Pengaturan Kop Surat &amp; Pejabat Penandatangan</h2>
-                    <p class="text-xs text-slate-500">Perubahan akan otomatis diterapkan pada seluruh pratinjau, cetakan surat, serta tersimpan ke server online.</p>
+                <div class="border-b border-slate-100 pb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800">Pengaturan Kop Surat &amp; Pejabat Penandatangan</h2>
+                        <p class="text-xs text-slate-500">Perubahan diterapkan permanen dan tersimpan di server sampai Anda mengubahnya kembali secara manual.</p>
+                    </div>
+                    <div class="text-right">
+                        <span id="settings-sync-status-badge" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">
+                            <i class="fa-solid fa-cloud-check"></i> Tersimpan Permanen di Server
+                        </span>
+                        <div id="settings-last-updated-text" class="text-[11px] text-slate-400 mt-1">Sinkron otomatis antar perangkat</div>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1035,6 +1043,7 @@
         // 1. KONSTANTA & KONFIGURASI SERVER FIREBASE DESA BUNYU TIMUR
         // =========================================================================
         const STORAGE_KEY_SETTINGS = 'sipadesa_bunyu_timur_settings_v2';
+        const STORAGE_KEY_SETTINGS_PENDING = 'sipadesa_bunyu_timur_settings_pending_v1';
         const STORAGE_KEY_AGENDA = 'sipadesa_bunyu_timur_agenda_v2';
         const STORAGE_KEY_SYNC_CODE = 'sipadesa_bunyu_timur_sync_code_v1';
         const STORAGE_KEY_CUSTOM_FIREBASE = 'sipadesa_bunyu_timur_firebase_cfg_v1';
@@ -1050,7 +1059,8 @@
             sekdesNama: 'Ade Permana',
             kasipelNama: 'Dedy Nur Aditya',
             kasipemNama: 'Jurianto',
-            customLogoDataUrl: ''
+            customLogoDataUrl: '',
+            updatedAt: ''
         };
 
         const JENIS_SURAT_META = {
@@ -1269,6 +1279,53 @@
                 localStorage.setItem(STORAGE_KEY_AGENDA, JSON.stringify(agendaList));
             } catch (e) {
                 console.warn('Gagal menyimpan agenda lokal:', e);
+            }
+        }
+
+        function isSettingsPendingSync() {
+            try {
+                return localStorage.getItem(STORAGE_KEY_SETTINGS_PENDING) === 'true';
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function setSettingsPendingSync(isPending) {
+            try {
+                if (isPending) {
+                    localStorage.setItem(STORAGE_KEY_SETTINGS_PENDING, 'true');
+                } else {
+                    localStorage.removeItem(STORAGE_KEY_SETTINGS_PENDING);
+                }
+            } catch (e) {}
+        }
+
+        function updateSettingsSyncBadge(state, detailText = '') {
+            const badge = document.getElementById('settings-sync-status-badge');
+            const infoText = document.getElementById('settings-last-updated-text');
+            if (badge) {
+                if (state === 'saved') {
+                    badge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800';
+                    badge.innerHTML = '<i class="fa-solid fa-circle-check"></i> Tersimpan Permanen di Server';
+                } else if (state === 'saving') {
+                    badge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-800';
+                    badge.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan ke Server...';
+                } else {
+                    badge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-sky-100 text-sky-800';
+                    badge.innerHTML = '<i class="fa-solid fa-clock-rotate-left"></i> Antrean Sinkron ke Server';
+                }
+            }
+            if (infoText) {
+                if (detailText) {
+                    infoText.textContent = detailText;
+                } else if (settings.updatedAt) {
+                    const dt = new Date(settings.updatedAt);
+                    if (!isNaN(dt.getTime())) {
+                        const tgl = dt.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+                        const jam = dt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                        infoText.textContent = `Perubahan terakhir: ${tgl} pukul ${jam}`;
+                    }
+                }
             }
         }
 
@@ -1511,6 +1568,12 @@
             const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', `settings_${cleanCode}`, 'profil_desa');
 
             unsubscribeSettingsSnapshot = onSnapshot(settingsDocRef, (docSnap) => {
+                // Jika ada perubahan lokal yang belum sempat terkirim ke server, segera unggah ke server
+                if (isSettingsPendingSync()) {
+                    pushSettingsToCloud();
+                    return;
+                }
+
                 if (docSnap.exists()) {
                     const remoteSettings = docSnap.data();
                     if (remoteSettings) {
@@ -1518,7 +1581,11 @@
                         localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
                         applySettingsToUI();
                         updatePreview();
+                        updateSettingsSyncBadge('saved');
                     }
+                } else {
+                    // Jika dokumen profil_desa di server belum ada, simpan pengaturan aktif secara permanen ke server
+                    pushSettingsToCloud();
                 }
             }, (err) => {
                 console.warn('Koneksi stream pengaturan terputus sementara:', err);
@@ -1544,22 +1611,39 @@
         }
 
         async function pushSettingsToCloud() {
+            // Tunggu sebentar jika proses koneksi awal Firebase sedang berlangsung
+            let waitAttempt = 0;
+            while (isInitializingCloud && waitAttempt < 15) {
+                await new Promise(resolve => setTimeout(resolve, 200));
+                waitAttempt++;
+            }
+
             if (!db || !currentUser) {
+                setSettingsPendingSync(true);
+                updateSettingsSyncBadge('pending', 'Tersimpan di perangkat, otomatis dikirim saat server terhubung');
                 if (!hasInvalidApiKeyError) scheduleAutoReconnect(1500);
                 return false;
             }
             try {
+                updateSettingsSyncBadge('saving');
                 const { appId, cleanCode } = getCloudCollectionPath();
                 const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', `settings_${cleanCode}`, 'profil_desa');
-                const payload = { ...settings };
-                if (payload.customLogoDataUrl && payload.customLogoDataUrl.length > 700000) {
+                const payload = {
+                    ...settings,
+                    updatedAt: settings.updatedAt || new Date().toISOString()
+                };
+                if (payload.customLogoDataUrl && payload.customLogoDataUrl.length > 750000) {
                     payload.customLogoDataUrl = '';
                 }
                 await setDoc(settingsDocRef, payload);
+                setSettingsPendingSync(false);
                 updateCloudStatusUI('online', 'Tersimpan di Server');
+                updateSettingsSyncBadge('saved');
                 return true;
             } catch (err) {
                 console.warn('Gagal simpan pengaturan ke server:', err);
+                setSettingsPendingSync(true);
+                updateSettingsSyncBadge('pending', 'Gagal kirim sementara, sistem akan mencoba ulang otomatis');
                 scheduleAutoReconnect(3000);
                 return false;
             }
@@ -2887,6 +2971,12 @@
                 selectTtd.options[2].textContent = `Kasi Pelayanan — ${settings.kasipelNama} (a.n. Kepala Desa)`;
                 selectTtd.options[3].textContent = `Kasi Pemerintahan — ${settings.kasipemNama} (a.n. Kepala Desa)`;
             }
+
+            if (isSettingsPendingSync()) {
+                updateSettingsSyncBadge('pending', 'Menunggu sinkronisasi ke server...');
+            } else {
+                updateSettingsSyncBadge('saved');
+            }
         }
 
         async function simpanPengaturan() {
@@ -2900,12 +2990,19 @@
             settings.sekdesNama = document.getElementById('set-sekdes-nama').value.trim() || DEFAULT_SETTINGS.sekdesNama;
             settings.kasipelNama = document.getElementById('set-kasipel-nama').value.trim() || DEFAULT_SETTINGS.kasipelNama;
             settings.kasipemNama = document.getElementById('set-kasipem-nama').value.trim() || DEFAULT_SETTINGS.kasipemNama;
+            settings.updatedAt = new Date().toISOString();
 
             localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+            setSettingsPendingSync(true);
             applySettingsToUI();
             updatePreview();
             const synced = await pushSettingsToCloud();
-            showToast(synced ? 'Pengaturan desa disimpan ke perangkat & server!' : 'Pengaturan desa berhasil disimpan secara lokal.', 'success');
+            showToast(
+                synced
+                    ? 'Pengaturan desa diterapkan permanen & tersimpan di server!'
+                    : 'Pengaturan disimpan lokal & akan otomatis dikirim permanen ke server saat online.',
+                synced ? 'success' : 'info'
+            );
         }
 
         function triggerLogoUpload() {
@@ -2916,34 +3013,85 @@
             }
         }
 
+        function compressLogoDataUrl(dataUrl, callback) {
+            const img = new Image();
+            img.onload = () => {
+                const maxDim = 320;
+                let w = img.width || maxDim;
+                let h = img.height || maxDim;
+                if (w > maxDim || h > maxDim) {
+                    if (w > h) {
+                        h = Math.round((h * maxDim) / w);
+                        w = maxDim;
+                    } else {
+                        w = Math.round((w * maxDim) / h);
+                        h = maxDim;
+                    }
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, w, h);
+                ctx.drawImage(img, 0, 0, w, h);
+                const optimized = canvas.toDataURL('image/png');
+                callback(optimized.length < 700000 ? optimized : canvas.toDataURL('image/webp', 0.85));
+            };
+            img.onerror = () => callback(dataUrl);
+            img.src = dataUrl;
+        }
+
         function handleLogoUpload(event) {
             const file = event.target.files?.[0];
             if (!file) return;
 
-            if (file.size > 2 * 1024 * 1024) {
-                showToast('Ukuran file logo maksimal 2 MB.', 'error');
+            if (file.size > 4 * 1024 * 1024) {
+                showToast('Ukuran file logo maksimal 4 MB.', 'error');
                 return;
             }
 
             const reader = new FileReader();
-            reader.onload = async (e) => {
-                settings.customLogoDataUrl = e.target.result || '';
-                localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
-                applySettingsToUI();
-                updatePreview();
-                await pushSettingsToCloud();
-                showToast('Logo kop surat kustom berhasil dipasang.', 'success');
+            reader.onload = (e) => {
+                const rawResult = e.target.result || '';
+                const applyAndSaveLogo = async (finalDataUrl) => {
+                    settings.customLogoDataUrl = finalDataUrl;
+                    settings.updatedAt = new Date().toISOString();
+                    localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+                    setSettingsPendingSync(true);
+                    applySettingsToUI();
+                    updatePreview();
+                    const synced = await pushSettingsToCloud();
+                    showToast(
+                        synced
+                            ? 'Logo kop surat kustom diterapkan permanen & tersimpan di server.'
+                            : 'Logo kop surat tersimpan lokal & akan otomatis disinkronkan ke server.',
+                        'success'
+                    );
+                };
+
+                if (file.type === 'image/svg+xml') {
+                    applyAndSaveLogo(rawResult);
+                } else {
+                    compressLogoDataUrl(rawResult, applyAndSaveLogo);
+                }
             };
             reader.readAsDataURL(file);
         }
 
         async function resetLogoDefault() {
             settings.customLogoDataUrl = '';
+            settings.updatedAt = new Date().toISOString();
             localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+            setSettingsPendingSync(true);
             applySettingsToUI();
             updatePreview();
-            await pushSettingsToCloud();
-            showToast('Logo kop surat dikembalikan ke lambang Kabupaten Bulungan.', 'info');
+            const synced = await pushSettingsToCloud();
+            showToast(
+                synced
+                    ? 'Logo kop surat dikembalikan ke lambang Kabupaten Bulungan dan tersimpan permanen di server.'
+                    : 'Logo kop surat dikembalikan ke lambang Kabupaten Bulungan.',
+                'info'
+            );
         }
 
         function unduhBackupJSON() {
